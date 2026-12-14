@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 bl_info = {
     "name": "FIGDEN Character Studio", "author": "FIGDEN contributors",
-    "version": (0, 8, 0), "blender": (4, 2, 0),
+    "version": (0, 9, 0), "blender": (4, 2, 0),
     "location": "View3D > Sidebar > FIGDEN", "category": "Add Mesh"
 }
 import bpy
@@ -9,7 +9,7 @@ import bpy.utils.previews
 import json
 import base64
 import zlib
-from . import garment, thumbs
+from . import garment, thumbs, uv
 import random
 from pathlib import Path
 from bpy.props import (StringProperty, BoolProperty, FloatProperty, FloatVectorProperty,
@@ -22,7 +22,7 @@ TABS = ['Character','Body','Face','Skin','Clothing','Hair','Rigging','Export']
 LIMBS = ['finger_spread','finger_curl','foot_length']
 BODY = ['weight','muscle','shoulders','hips','legs'] + LIMBS
 FACE = ['eyes','spacing','nose','jaw','mouth','brow']
-FIELDS = ['iris','variation','form','age','height','detail','skin','ease','expression']+BODY+FACE
+FIELDS = ['skin_image','skin_roughness','iris','variation','form','age','height','detail','skin','ease','expression']+BODY+FACE
 icons = None
 
 
@@ -52,6 +52,8 @@ class FigSettings(bpy.types.PropertyGroup):
     detail: IntProperty(name='Ring segments',min=8,max=32,default=16)
     iris: FloatVectorProperty(name='Iris color', subtype='COLOR', min=0, max=1, default=(.12,.048,.018))
     variation: FloatProperty(name='Skin variation', min=0, max=1, default=.32)
+    skin_image: StringProperty(name='Base color image')
+    skin_roughness: FloatProperty(name='Roughness',min=0,max=1,default=.55)
     skin: color((.39,.165,.085))
     expression: choices(['Neutral','Smile','Frown','Blink'])
     ease: FloatProperty(name='Garment clearance',min=0,max=.03,unit='LENGTH')
@@ -117,7 +119,7 @@ def restore(p,data,partial=False):
     if p.custom:
         garment.fit(p,json.loads(p.custom))
     for k in FIELDS:
-        if k in ['iris','variation'] + LIMBS and k not in data:
+        if k in ['skin_image','skin_roughness','iris','variation'] + LIMBS and k not in data:
             p.property_unset(k)
         else:
             setattr(p,k,data[k])
@@ -168,9 +170,9 @@ class FIGDEN_OT_action(bpy.types.Operator):
     check_existing: BoolProperty(default=True,options={'HIDDEN'})
 
     def invoke(self,context,event):
-        if self.action in ('Save','Load','Save asset','Import asset','Export'):
+        if self.action in ('Save','Load','Save asset','Import asset','Export','Skin UV'):
             p = context.scene.figden
-            self.filepath = 'FIGDEN.'+(p.format.lower() if self.action=='Export' else 'json')
+            self.filepath = 'FIGDEN_skin.svg' if self.action=='Skin UV' else 'FIGDEN.'+(p.format.lower() if self.action=='Export' else 'json')
             context.window_manager.fileselect_add(self)
             return {'RUNNING_MODAL'}
         return self.execute(context)
@@ -232,6 +234,16 @@ class FIGDEN_OT_action(bpy.types.Operator):
                 rigify_copy(context,rig)
             elif a=='Rigify':
                 metarig(context,rig)
+            elif a=='Clear image':
+                p.skin_image = ''
+            elif a in ('Skin UV','Make skin'):
+                if not rig:
+                    raise ValueError('Select an original FIGDEN character')
+                skin = next(o for o in rig.children if o.get('figden_part')=='Skin')
+                if a=='Skin UV':
+                    uv.layout(skin.data,path.with_suffix('.svg'))
+                else:
+                    p.skin_image = uv.skin_image(skin.data,p).name
             elif a=='Export':
                 export(context,rig,path,p.format)
             elif a in ('Save','Save asset'):
@@ -372,8 +384,15 @@ class FIGDEN_PT_panel(bpy.types.Panel):
                 for op in pair:
                     button(row,op)
         elif tab in ('Body','Face','Skin'):
-            for k in {'Body':['height']+BODY,'Face':['expression','iris']+FACE,'Skin':['age','skin','variation']}[tab]:
+            for k in {'Body':['height']+BODY,'Face':['expression','iris']+FACE,'Skin':['age','skin','variation','skin_roughness']}[tab]:
                 ui.prop(p,k,slider=True)
+            if tab=='Skin':
+                button(ui,'Make skin','Generate 1K skin image')
+                ui.prop_search(p,'skin_image',bpy.data,'images',text='Image')
+                if p.skin_image:
+                    ui.label(text='Update selected to apply the image')
+                    button(ui,'Clear image','Use procedural color')
+                button(ui,'Skin UV','Export skin UV guide')
         elif tab in ('Clothing','Hair'):
             if not p.items:
                 button(ui,'Reset','Initialize wardrobe')

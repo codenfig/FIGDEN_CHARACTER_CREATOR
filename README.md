@@ -1,12 +1,12 @@
 # FIGDEN Character Studio
 
-A procedural, stylized human builder for Blender. Version 0.8.0 is an experimental release. All geometry is generated locally. No external models, MPFB installation or downloads are required.
+A procedural, stylized human builder for Blender. Version 0.9.0 is an experimental release. All geometry is generated locally. No external models, MPFB installation or downloads are required.
 
 ## Installation
 
 Running `python3 package.py` verifies and replaces the current installer, then removes older versioned FIGDEN installer ZIPs in the repository root. Move any old releases you want to archive outside that directory before building.
 
-1. Download figden_character_studio_v0.8.0.zip or run `python package.py` from the extracted repository. The GitHub source archive itself is not the installer.
+1. Download figden_character_studio_v0.9.0.zip or run `python package.py` from the extracted repository. The GitHub source archive itself is not the installer.
 2. In Blender, open Edit → Preferences → Add-ons → menu → Install from Disk. Select the installer ZIP and enable FIGDEN Character Studio. It uses Blender's legacy add-on layout.
 3. In Object Mode, press N in the 3D Viewport and choose FIGDEN. New character creates a rig at the 3D cursor. Frame the selection with keypad period. Use Material Preview to see shading.
 
@@ -43,7 +43,7 @@ Use 8–12 segments for lighter meshes. FBX and glTF require Blender's respectiv
 
 ## Scope
 
-The base consists of overlapping mesh parts with simplified anatomy and hands. The torso, neck and head share one surface. Limbs, ears, eyes and lips remain separate. There is no complete full-body sculpt topology, skin texture atlas, age morphing, cloth simulation, collision solver, facial animation rig or automatic LOD generation. Extreme proportions, overlapping hair, bends and skirt poses may clip or separate. Inspect garments in motion before use. See [asset authoring](ASSETS.md) and [test coverage](TESTING.md).
+The base consists of overlapping mesh parts with simplified anatomy and hands. The torso, neck and head share one surface. Limbs, ears, eyes and lips remain separate. There is no complete full-body sculpt topology, age morphing, cloth simulation, collision solver, facial animation rig or automatic LOD generation. Extreme proportions, overlapping hair, bends and skirt poses may clip or separate. Inspect garments in motion before use. See [asset authoring](ASSETS.md) and [test coverage](TESTING.md).
 
 ## Development
 
@@ -109,3 +109,15 @@ Volume adjusts the crown, puff size or hanging lock length. Texture adjusts the 
 Hair is stylized mesh geometry bound to the head. Locks do not simulate gravity or collide with shoulders. Bulky hair can intersect hats, particularly at high volume. Reduce the volume or remove the hat. Recreate older Rigify copies after changing hairstyles.
 
 Run `blender -b --factory-startup -P hairstyles.py` from the project root to render the new styles in Cycles. Run this in a fresh background session since the script clears the scene.
+
+## Version 0.9.0 • UVs and skin painting
+
+1. Select the original rig in Object Mode and read its settings. For a character from an earlier release, back up manual edits and click Update selected to generate UVs.
+2. In Skin, set the color and variation. Click Generate 1K skin image, then Update selected. This makes a new packed image in Blender. Save the .blend to retain it. Each generation creates a separate image to preserve previous paint work.
+3. In Texture Paint or the Image Editor, edit the chosen image. Export skin UV guide writes a 2048 × 2048 transparent SVG template for the current skin. Keep its guide lines on a separate layer and hide them before saving your color map.
+4. To use another map, open it in the Image Editor, choose it under Skin → Image and click Update selected. Use procedural color clears the selection. Apply with Update selected. Image color overrides procedural color and variation. Age still contributes pore bump. Roughness controls surface reflections.
+5. Export GLB to include the active base color image. The procedural bump and subsurface effect may look different outside Blender.
+
+Presets reference the Blender image by name. They do not embed image pixels in JSON. In another file load a matching image or clear the field before rebuilding. Use a FIGDEN-specific layout. Unrelated human texture atlases will not align.
+
+Run `blender -b --factory-startup -P skincheck.py` in a fresh process to generate skin.png, skin.svg and a Cycles portrait (skincheck.png). This clears the startup scene and replaces these sample outputs in the current directory.

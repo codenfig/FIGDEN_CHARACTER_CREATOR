@@ -8,6 +8,19 @@ def act(a,path=''):
 act('Create')
 rig = bpy.context.object
 p.source=bpy.data.objects["FIGDEN Shirt"]
+import math
+def assert_uv(obj):
+    mesh=obj.data
+    layer=mesh.uv_layers.active
+    assert layer and len(layer.data)==len(mesh.loops)
+    coords=[tuple(c.uv) for c in layer.data]
+    assert all(math.isfinite(x) and 0<=x<=1 for pair in coords for x in pair)
+    for face in mesh.polygons:
+        points=[coords[i] for i in face.loop_indices]
+        area=sum(x*b-y*a for (x,y),(a,b) in zip(points,points[1:]+points[:1]))
+        assert abs(area)>1e-12,(obj.name,face.index,area)
+    return coords
+old_uv=assert_uv(p.source)
 act("Bind")
 for item in p.items:
     item.worn = True
@@ -18,6 +31,9 @@ act('Update')
 assert len(rig.children)==27
 for ob in rig.children:
     assert not ob.data.validate()
+    coords_uv=assert_uv(ob)
+    if ob["figden_part"]=="Custom":
+        assert coords_uv==old_uv
     assert all(v.groups for v in ob.data.vertices)
     assert ob.modifiers[0].object==rig
 with tempfile.TemporaryDirectory() as d:
@@ -97,6 +113,7 @@ with tempfile.TemporaryDirectory() as d:
         size,kind=struct.unpack("<I4s",stream.read(8))
         data=json.loads(stream.read(size))
         assert len(data["meshes"])==27 and data["skins"]
+        assert all("TEXCOORD_0" in prim["attributes"] for mesh in data["meshes"] for prim in mesh["primitives"])
         assert sum("skin" in n for n in data["nodes"])==27
         names={data["nodes"][i]["name"] for skin in data["skins"] for i in skin["joints"]}
         assert sum(n.startswith("DEF-finger_") for n in names)==28
@@ -232,6 +249,29 @@ with tempfile.TemporaryDirectory() as folder:
         del row['volume'], row['texture']
     figden.restore(p,previous)
     assert abs(locs.volume-.5)<.001 and abs(locs.texture-.6)<.001
+# Test portable UV guide, packed base color and GLB material binding.
+import xml.etree.ElementTree as ET
+with tempfile.TemporaryDirectory() as folder:
+    act('Skin UV',folder+'/guide.svg')
+    assert ET.parse(folder+'/guide.svg').getroot().tag.endswith('svg')
+    act('Make skin')
+    image=bpy.data.images[p.skin_image]
+    assert image.packed_file and tuple(image.size)==(1024,1024)
+    p.skin_roughness=.43
+    act('Update')
+    p.format='GLB'
+    act('Export',folder+'/texture.glb')
+    with open(folder+'/texture.glb','rb') as stream:
+        stream.seek(12)
+        size,kind=struct.unpack('<I4s',stream.read(8))
+        manifest=json.loads(stream.read(size))
+    mat=next(m for m in manifest['materials'] if m['name'].startswith('Figden Skin'))
+    pbr=mat['pbrMetallicRoughness']
+    tex=manifest['textures'][pbr['baseColorTexture']['index']]
+    assert 'bufferView' in manifest['images'][tex['source']]
+    assert abs(pbr['roughnessFactor']-.43)<1e-4
+    act('Clear image')
+    assert not p.skin_image
 # Evaluate two keyed gestures at their frame positions.
 figden.select(bpy.context,control)
 p.hand_side='Left'

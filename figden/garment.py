@@ -1,4 +1,5 @@
 """Portable garment binding to a fixed resolution procedural body."""
+from math import isfinite
 from mathutils import Vector
 from mathutils.kdtree import KDTree
 from .model import geometry
@@ -42,7 +43,9 @@ def bind(context,rig,source,p):
         weights = [(i,1/max(distance,.0001)**2/total) for _,i,distance in near]
         offset = v-sum((Vector(points[i][0])*w for i,w in weights),Vector())
         bindings.append([weights,list(offset)])
-    return dict(bindings=bindings,faces=[list(f.vertices) for f in source.data.polygons])
+    layer = source.data.uv_layers.active
+    coords = [list(loop.uv) for loop in layer.data] if layer else []
+    return dict(bindings=bindings,uv=coords,faces=[list(f.vertices) for f in source.data.polygons])
 
 
 def fit(p,data):
@@ -61,4 +64,8 @@ def fit(p,data):
     if not faces or any(len(set(face))!=len(face) or len(face)<3 or
         any(type(i)!=int or not 0<=i<len(vertices) for i in face) for face in faces):
         raise ValueError('Invalid garment faces')
+    coords = data.get('uv')
+    if coords and (len(coords)!=sum(map(len,faces)) or
+                   any(len(pair)!=2 or not all(isfinite(x) for x in pair) for pair in coords)):
+        raise ValueError('Invalid garment UV coordinates')
     return vertices,faces,groups

@@ -1,5 +1,5 @@
 import bpy, os
-assert bpy.ops.preferences.addon_install(filepath=os.path.abspath('figden_character_studio_v0.8.0.zip'))=={'FINISHED'}
+assert bpy.ops.preferences.addon_install(filepath=os.path.abspath('figden_character_studio_v0.9.0.zip'))=={'FINISHED'}
 assert bpy.ops.preferences.addon_enable(module='figden')=={'FINISHED'}
 import figden
 assert figden.bl_info['name'] == 'FIGDEN Character Studio'

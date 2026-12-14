@@ -1,6 +1,6 @@
 import bpy
 import json
-from . import garment
+from . import garment, uv
 from mathutils import Vector, Euler
 from .model import anatomy, geometry, ASSETS, STYLES
 
@@ -66,7 +66,15 @@ def material(name, rgb, p, fabric='Default', texture=.6):
             stop.position = .5+sign*.23
             stop.color = (*[min(1,c*(1+sign*amount*d)) for c,d in zip(rgb,(.21,.34,.38))],1)
         tree.links.new(pigment.outputs['Fac'],tint.inputs['Fac'])
-        tree.links.new(tint.outputs['Color'],shader.inputs['Base Color'])
+        image_name = getattr(p,'skin_image','')
+        if image_name:
+            albedo = tree.nodes.new('ShaderNodeTexImage')
+            albedo.image = bpy.data.images[image_name]
+            albedo.location = (-480,800)
+            tree.links.new(albedo.outputs['Color'],shader.inputs['Base Color'])
+        else:
+            tree.links.new(tint.outputs['Color'],shader.inputs['Base Color'])
+        shader.inputs['Roughness'].default_value = getattr(p,'skin_roughness',.55)
         noise = tree.nodes.new('ShaderNodeTexNoise')
         noise.location = (-720,100)
         noise.inputs['Scale'].default_value = 420
@@ -108,8 +116,13 @@ def remove_part(obj):
 def generate(p):
     active = {item.name:item for item in p.items if item.worn}
     chunks = {}
+    islands = {}
+    image_name = getattr(p,'skin_image','')
+    if image_name and not bpy.data.images.get(image_name):
+        raise ValueError('Load the selected skin image in Blender or clear the image field')
     scale = p.height/1.775
     for label,key,(verts,faces,groups) in geometry(p,active):
+        islands.setdefault(key,[]).extend(uv.charts(label,verts,faces))
         v,f,g = chunks.setdefault(key,([],[],{}))
         base = len(v)
         v.extend(verts)
@@ -119,7 +132,10 @@ def generate(p):
     if 'Custom' in active:
         if not p.custom:
             raise ValueError('Bind or import a custom garment first')
-        chunks['Custom'] = garment.fit(p,json.loads(p.custom))
+        custom = json.loads(p.custom)
+        chunks['Custom'] = garment.fit(p,custom)
+        if not custom.get('uv'):
+            islands['Custom'] = [(1,uv.circle(len(face))) for face in custom['faces']]
     colors = dict(COLORS,Skin=p.skin,Iris=getattr(p,'iris',COLORS['Iris']))
     for key,(verts,faces,groups) in chunks.items():
         if key in active:
@@ -130,6 +146,10 @@ def generate(p):
         mesh = bpy.data.meshes.new(key)
         mesh.from_pydata([Vector(v)*scale for v in verts],[],faces)
         mesh.update()
+        if key=='Custom' and custom.get('uv'):
+            uv.apply(mesh,custom['uv'])
+        else:
+            uv.apply(mesh,uv.pack(islands[key]))
         mesh.polygons.foreach_set('use_smooth',[True]*len(faces))
         fabric = getattr(active.get(key),'fabric','Default')
         texture = getattr(active.get(key),'texture',.6)
