@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 bl_info = {
     "name": "FIGDEN Character Studio", "author": "FIGDEN contributors",
-    "version": (0, 13, 0), "blender": (4, 2, 0),
+    "version": (0, 14, 0), "blender": (4, 2, 0),
     "location": "View3D > Sidebar > FIGDEN", "category": "Add Mesh"
 }
 import bpy
@@ -9,7 +9,7 @@ import bpy.utils.previews
 import json
 import base64
 import zlib
-from . import garment, thumbs, uv, face, sculpt, catalog, fitcheck
+from . import garment, thumbs, uv, face, sculpt, catalog, fitcheck, controls
 import random
 from pathlib import Path
 from bpy.props import (StringProperty, BoolProperty, FloatProperty, FloatVectorProperty,
@@ -208,7 +208,7 @@ class FIGDEN_OT_action(bpy.types.Operator):
         init(p)
         rig = current(context)
         a = self.action
-        if a in ('Export','Hands','KeyHands','Face pose','Key face') and context.object:
+        if a in ('Enter pose','Exit pose','Export','Hands','KeyHands','Face pose','Key face') and context.object:
             target = context.object
             if target.get('figden_animation_part'):
                 target = target.parent
@@ -219,6 +219,21 @@ class FIGDEN_OT_action(bpy.types.Operator):
         try:
             if a in ('Update','Read character','Pose','Rigify','Animate','Export','Hands','KeyHands','Face pose','Key face') and not rig:
                 raise ValueError('Select a FIGDEN rig or generated mesh')
+            if a in ('Enter pose','Exit pose','Key body','Reset body'):
+                if not rig:
+                    raise ValueError('Select a FIGDEN armature or mesh')
+                if a=='Enter pose':
+                    select(context,rig)
+                    rig.show_in_front = True
+                    rig.data.display_type = 'STICK'
+                    bpy.ops.object.mode_set(mode='POSE')
+                elif a=='Exit pose':
+                    bpy.ops.object.mode_set(mode='OBJECT')
+                elif a=='Key body':
+                    controls.key_pose(rig)
+                else:
+                    controls.reset(rig)
+                return {'FINISHED'}
             if a in ('Check fit','Suggest gap'):
                 if not rig:
                     raise ValueError('Select a generated character')
@@ -433,6 +448,9 @@ class FIGDEN_PT_panel(bpy.types.Panel):
     def draw(self,context):
         p = context.scene.figden
         ui = self.layout
+        if context.mode=='POSE' and (current(context) or context.object.get('figden_animation')):
+            controls.panel(ui,context.object,button,p)
+            return
         if context.mode!='OBJECT':
             ui.label(text='Switch to Object Mode')
             return
@@ -530,6 +548,7 @@ class FIGDEN_PT_panel(bpy.types.Panel):
             button(row,'Save asset')
             button(row,'Import asset')
         elif tab=='Rigging':
+            button(ui,'Enter pose','Pose full rig')
             ui.prop(p,'stance')
             button(ui,'Pose','Apply arm pose')
             box = ui.box()

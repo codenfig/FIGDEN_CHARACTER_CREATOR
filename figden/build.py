@@ -1,6 +1,6 @@
 import bpy
 import json
-from . import garment, uv, face
+from . import garment, uv, face, controls
 from mathutils import Vector, Euler
 from .model import anatomy, geometry, ASSETS, STYLES, SLOTS
 
@@ -27,7 +27,11 @@ def material(name, rgb, p, fabric='Default', texture=.6):
     shader.inputs['Roughness'].default_value = .55
     if name in ('Enamel','Tongue','Iris'):
         shader.inputs['Roughness'].default_value = .3
+    if name in ('Iris','White'):
+        shader.inputs['Coat Weight'].default_value = .38
+        shader.inputs['Coat Roughness'].default_value = .12
     if name in STYLES:
+        shader.inputs['Anisotropic'].default_value = .35
         shader.inputs['Roughness'].default_value = .38+.31*texture
         shader.inputs['Sheen Weight'].default_value = .19
         strand = tree.nodes.new('ShaderNodeTexNoise')
@@ -58,6 +62,7 @@ def material(name, rgb, p, fabric='Default', texture=.6):
         shader.inputs['Subsurface Weight'].default_value = .13
         shader.inputs['Subsurface Scale'].default_value = .004
         amount = getattr(p,'variation',.32)
+        shader.inputs['Subsurface Radius'].default_value = (1.,.43,.24)
         pigment = tree.nodes.new('ShaderNodeTexNoise')
         pigment.location = (-820, 500)
         pigment.inputs['Scale'].default_value = 18
@@ -205,15 +210,26 @@ def build(context,p,rig,preset):
                 bone.parent = edits[parent]
                 if parent.startswith('finger_'):
                     bone.use_connect = True
+        controls.edit_targets(edits,scale)
     finally:
         bpy.ops.object.mode_set(mode='OBJECT')
+    controls.configure(rig)
     for obj, groups in parts:
         mesh = obj.data
         rig.users_collection[0].objects.link(obj)
         obj.parent = rig
         for name,indices in groups.items():
             for i in indices:
-                for target, weight in joint_weights(name, mesh.vertices[i].co.z, rig):
+                co = mesh.vertices[i].co
+                weights = joint_weights(name, co.z, rig)
+                if name.startswith('foot.'):
+                    toe = 'toe'+name[-2:]
+                    t = min(1,max(0,(-co.y/abs(rig.data.bones[toe].head_local.y)-.85)/.32))
+                    if t:
+                        weights = [(name,1-t),(toe,t)]
+                for target, weight in weights:
+                    if weight <= 0:
+                        continue
                     group = obj.vertex_groups.get(target) or obj.vertex_groups.new(name=target)
                     group.add([i],weight,'REPLACE')
         obj.modifiers.new('Skeleton','ARMATURE').object = rig
@@ -247,7 +263,7 @@ def metarig(context,rig):
         scaled = [(b,b.head*ratio,b.tail*ratio) for b in edits]
         for b,start,end in scaled:
             b.head,b.tail = start,end
-        for n in ['thigh','shin','foot','upper_arm','forearm','hand']:
+        for n in ['thigh','shin','foot','toe','upper_arm','forearm','hand']:
             for side in ('.L','.R'):
                 b = edits[n+side]
                 ref = src[n+side]

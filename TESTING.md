@@ -71,3 +71,7 @@ Blender 4.3.2 on Linux passed test.py and catalog_test.py. Run each with `blende
 ## 0.13.0
 
 Run `blender -b --factory-startup --python-exit-code 1 -P fit_test.py`. On Blender 4.3.2 Linux a shirt scaled to 95% went from 551 intersecting face pairs to 210 after applying a 35 mm clearance. The regression requires a decrease, verifies that temporary objects and meshes are released, checks the upper limit and runs the check again in Wave at frame 7. This sample measures intersections only. Visual fit, interactive controls and macOS 4.5.16 remain unverified.
+
+## 0.14.0
+
+Blender 4.3.2 Linux passed test.py and rig_test.py. Run `blender -b --factory-startup --python-exit-code 1 -P rig_test.py` from the repository root. It verifies 53 bones after rebuilding, all four target positions, skin and shirt or trouser movement, reset, shoe deformation on both sides, pose-mode hand and facial keying, body action creation and return to Object Mode. The main regression checks bound Rigify copies, normalized weights, hand movement, facial animation, garment anchors and export. Interactive control picking, external animation playback, Blender 4.2 and macOS 4.5.16 remain unverified for this release.

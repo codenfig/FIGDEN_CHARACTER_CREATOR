@@ -34,11 +34,12 @@ def anatomy(p):
     bones = {'pelvis':((0,0,leg-.08),(0,0,leg+.1),None),
              'spine':((0,0,leg+.1),(0,0,1.26),'pelvis'),
              'chest':((0,0,1.26),(0,0,neck),'spine'),
-             'head':((0,0,neck),(0,0,1.76),'chest')}
+             'neck':((0,0,neck),(0,0,1.55),'chest'),
+             'head':((0,0,1.55),(0,0,1.76),'neck')}
     # x, y, z, horizontal radius, depth radius, bone
     torso = [(0,0,z,a,b*w,k) for z,a,b,k in [
         (leg-.065,hip*.6,.078,'pelvis'),(leg,hip,.113,'pelvis'),
-        (leg+.07,hip,.11,'pelvis'),(1.09,(.136*w-.02*f)*(1+.17*waist),.092*(1+.14*waist),'spine'),
+        (leg+.07,hip,.11,'pelvis'),(1.09,(.138*w-.018*f)*(1+.17*waist),.092*(1+.14*waist),'spine'),
         (1.18,.15*w*(1+.07*waist),.102*(1+.06*waist),'spine'),
         (1.29,shoulder*(.89+.055*chest),(.112+.018*f)*(1+.15*chest),'chest'),
         (1.38,shoulder,.102,'chest'),(1.414,shoulder,.079,'chest'),
@@ -51,7 +52,9 @@ def anatomy(p):
         a,b,c = [n+side for n in ('thigh','shin','foot')]
         bones[a]=((x,0,leg),(x,-.012,knee),'pelvis')
         bones[b]=(bones[a][1],(x,0,.09),a)
-        bones[c]=(bones[b][1],(x,-.16,.04),b)
+        length = 1+.14*getattr(p,'foot_length',0)
+        bones[c]=(bones[b][1],(x,-.13*length,.034),b)
+        bones['toe'+side]=(bones[c][1],(x,-.193*length,.024),c)
         yield 'Leg'+side,[(x,y,z,r*w,r*w*d,k) for z,y,r,d,k in [
             (.06,0,.038,1,b),(.135,0,.036,1,b),(.30,.009,.059,1.1,b),
             (knee,-.012,.052,1,b),(knee+.055,-.009,.055,1,a),
@@ -60,7 +63,8 @@ def anatomy(p):
             (.008,-.065,.052,.126),(.045,-.065,.053,.126),(.077,-.04,.048,.094),(.116,0,.038,.042)]],True
         x = s*shoulder
         u,v,h = [n+side for n in ('upper_arm','forearm','hand')]
-        bones[u]=((x,0,1.38),(x+s*.11,0,1.12),'chest')
+        bones['shoulder'+side]=((s*.036,0,1.41),(x,0,1.38),'chest')
+        bones[u]=((x,0,1.38),(x+s*.11,0,1.12),'shoulder'+side)
         bones[v]=(bones[u][1],(x+s*.18,-.035,.88),u)
         bones[h]=(bones[v][1],(x+s*.198,-.046,.792),v)
         for label, rows, joints in digit_profiles(p,side,x+s*.18):
@@ -135,6 +139,9 @@ def core(p, torso):
         depth += .005*relief(.037,1.642,.03,.013)
         depth -= .004*relief(.037,1.623,.026,.013)
         depth += .003*relief(0,1.554,.031,.019)
+        depth += .0026*relief(0,1.526,.024,.014)
+        depth -= .0018*relief(0,1.568,.004,.007)
+        depth -= .0015*relief(.029,1.562,.007,.016)
         verts[i] = (x,y-depth,z)
     return verts,faces,groups
 
@@ -221,7 +228,7 @@ def hand(p, side, arm):
     bone = 'hand'+side
     palm = [(x+sign*dx, y, z, a, b, bone) for dx,y,z,a,b in [
         (.02,-.046,.776,.012,.033),(.019,-.045,.787,.018,.043),
-        (.015,-.043,.812,.022,.046),(.008,-.04,.84,.022,.036)]]
+        (.015,-.045,.812,.023,.045),(.008,-.04,.84,.022,.036)]]
     yield 'Arm'+side, 'Skin', surface(palm+arm, True, p.detail)
     resolution = max(8,p.detail//2)
     for label, rows, joints in digit_profiles(p,side,x):
@@ -296,7 +303,7 @@ def foot(p, side, leg, shoe=False):
         forward = -vy/length
         offset = (vx-x)*(1+.32*exp(-((forward-.135)/.045)**2))
         arch = max(0,-sign*offset/.05)*exp(-((forward-.055)/.04)**2)
-        vertices[i] = (x+offset,vy,vz+.014*arch*max(0,1-vz/.065))
+        vertices[i] = (x+offset,vy,vz+.016*arch*max(0,1-vz/.065))
     yield 'Leg'+side,'Skin',(vertices,faces,groups)
     for i,(dx,tip,r) in enumerate([(-.034,.197,.013),(-.011,.196,.010),
                                   (.008,.189,.009),(.025,.179,.008),(.04,.165,.007)]):
