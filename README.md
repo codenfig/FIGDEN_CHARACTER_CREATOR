@@ -1,12 +1,12 @@
 # FIGDEN Character Studio
 
-A procedural, stylized human builder for Blender. Version 0.14.0 is an experimental release. All geometry is generated locally. No external models, MPFB installation or downloads are required.
+A procedural, stylized human builder for Blender. Version 0.15.0 is an experimental release. All geometry is generated locally. No external models, MPFB installation or downloads are required.
 
 ## Installation
 
 Running `python3 package.py` verifies and replaces the current installer, then removes older versioned FIGDEN installer ZIPs in the repository root. Move any old releases you want to archive outside that directory before building.
 
-1. Download figden_character_studio_v0.14.0.zip or run `python package.py` from the extracted repository. The GitHub source archive itself is not the installer.
+1. Download figden_character_studio_v0.15.0.zip or run `python package.py` from the extracted repository. The GitHub source archive itself is not the installer.
 2. In Blender, open Edit → Preferences → Add-ons → menu → Install from Disk. Select the installer ZIP and enable FIGDEN Character Studio. It uses Blender's legacy add-on layout.
 3. In Object Mode, press N in the 3D Viewport and choose FIGDEN. New character creates a rig at the 3D cursor. Frame the selection with keypad period. Use Material Preview to see shading.
 
@@ -35,7 +35,7 @@ The default outfit is a shirt, trousers and shoes. Try a dress with Bob and earr
 
 ## Animation and delivery
 
-The built-in 53-bone rig blends weights across elbows, wrists, knees and ankles. For a control rig, enable Rigify and select the original in Object Mode. In Rigging choose **Create bound Rigify copy**. An independent mesh copy appears 1.5 scene units along world X for unparented characters. Select the new rig in Pose Mode and animate its controls. The copy starts from rest and does not inherit animation or future edits. Repeating this command creates another copy in the same position. The separate metarig button is for advanced manual fitting only.
+The built-in 57-bone rig blends weights across elbows, wrists, knees and ankles. For a control rig, enable Rigify and select the original in Object Mode. In Rigging choose **Create bound Rigify copy**. An independent mesh copy appears 1.5 scene units along world X for unparented characters. Select the new rig in Pose Mode and animate its controls. The copy starts from rest and does not inherit animation or future edits. Repeating this command creates another copy in the same position. The separate metarig button is for advanced manual fitting only.
 
 Return to Object Mode and select the control rig or one of its bound meshes to export the copy. The original is still editable using Update selected. Materials are shared until the original is rebuilt. Finish fitting before animating. Blended weights reduce joint discontinuities but do not prevent intersections. Custom bones or modified group names are unsupported.
 
@@ -80,7 +80,7 @@ Select the original rig or a FIGDEN animation copy in Object Mode. Open Rigging 
 
 For a simple grip animation, key Rest at frame 1 and Grip at frame 12. Scrub between frames. Hand Rest clears finger rotations only. The Body tab's Finger Curl slider adjusts the underlying mesh and rest shape. Extreme values combined with a grip can cause clipping.
 
-The original armature has 28 finger bones in addition to its 21 main bones and four non-deforming IK targets. Each thumb has two joints and each other finger has three. In Pose Mode, edit individual bones such as finger_index.02.L. The bound Rigify copy adds a FIGDEN Fingers collection with DEF- prefixed forward kinematics bones. Regenerating the Rigify rig separately can remove these additions.
+The original armature has 28 finger bones in addition to its 21 main bones, four non-deforming IK targets and four poles. Each thumb has two joints and each other finger has three. In Pose Mode, edit individual bones such as finger_index.02.L. The bound Rigify copy adds a FIGDEN Fingers collection with DEF- prefixed forward kinematics bones. Regenerating the Rigify rig separately can remove these additions.
 
 For old files, save a backup, select the original, choose Read selected settings and Update selected. Recreate the animation copy to add finger bones. This does not transfer animation from old copies. Custom gloves still use the older garment reference and may need manual finger weights.
 
@@ -167,8 +167,19 @@ A lower count can still leave visible clipping. Look at the silhouette and seams
 
 1. Save a backup before changing an older rig. In Object Mode select an original character, **Read selected settings**, then **Update selected** to add new bones. For animated characters create a separate new character to avoid changing the rest skeleton. Recreate older Rigify copies separately.
 2. Choose **Rigging → Pose full rig**. The armature displays in front of the character. Use R to rotate the pelvis, spine, chest, neck, head, shoulders, limbs, fingers and toe bones. Use G on the pelvis to move the hips.
-3. Each hand and foot has an independent inverse kinematics (IK) slider. Start at rest. Set the desired influence to 1, select the matching target bone such as target_hand.L and press G to move it. Rotate the hand or foot separately for orientation. Targets stay in armature space and chains do not stretch. Set influence to 0 for direct joint rotation or arm presets. Switching does not snap the target to an existing pose.
+3. Each hand and foot has an independent inverse kinematics (IK) slider. Start at rest. Set the desired influence to 1, select the matching target bone such as target_hand.L and press G to move it. Rotate the hand or foot separately for orientation. Targets stay in armature space and chains do not stretch. Set influence to 0 for direct joint rotation or arm presets. Moving the slider directly does not snap targets. Use Match IK to preserve an existing bend.
 4. Use **Key body and IK** to record all native bone transforms, including fingers and IK influences, on the current frame. Move to another frame and repeat. **Reset body and IK** resets transforms and influence without deleting keys. Facial expressions use separate shape keys. Apply and key them in the same sidebar. Save the .blend for animation.
-5. Choose **Return to Object Mode** before rebuilding or exporting. For separate elbow and knee poles, advanced foot controls and IK/FK switching use **Create bound Rigify copy** with Rigify enabled. Use Rigify’s own body keying tools on that copy. The FIGDEN pose panel also supports its finger and expression presets. Avoid regenerating the copy from its metarig as that can remove the added fingers.
+5. Choose **Return to Object Mode** before rebuilding or exporting. For advanced foot controls use **Create bound Rigify copy** with Rigify enabled. Use Rigify’s own body keying tools on that copy. The FIGDEN pose panel also supports its finger and expression presets. Avoid regenerating the copy from its metarig as that can remove the added fingers.
 
 Toe bones bend the forefoot and footwear together. This version also refines the waist, palm, arch, chin and lip contours while preserving garment anchor counts. Skin uses adjusted subsurface scattering, eyes have a glossy coat and hair has anisotropic highlights. The procedural character remains stylized.
+
+## Version 0.15.0 • Native elbow and knee controls
+
+Select a newly generated FIGDEN character and open **Rigging → Pose full rig**. Each limb has two matching buttons beneath its target slider.
+
+1. Pose the arm or leg by rotating its bones with IK influence at zero. Leave a small bend so Blender can determine the bend direction.
+2. Click **Match IK** for that limb. FIGDEN places the target at the wrist or ankle, aligns the pole to the bend and enables IK. Select the target and press G to move the extremity. Move elbow_pole.L or elbow_pole.R to direct the elbows. Move knee_pole.L or knee_pole.R to direct the knees.
+3. Click **Match FK** to transfer the evaluated pose to the two joint rotations and turn off IK. Rotate the bones directly again.
+4. Use **Key body and IK** to record the switch, including pole transforms. The matching buttons alone do not insert keys. Check the interpolation between frames.
+
+Matching operates on the current frame of the original rig. Extreme twists, nonuniform scaling or extra constraints can change the result. Keep older animated rigs backed up before updating because adding pole constraints can change existing IK animation. For an older unanimated original use Read selected settings followed by Update selected.

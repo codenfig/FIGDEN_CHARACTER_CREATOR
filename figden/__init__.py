@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 bl_info = {
     "name": "FIGDEN Character Studio", "author": "FIGDEN contributors",
-    "version": (0, 14, 0), "blender": (4, 2, 0),
+    "version": (0, 15, 0), "blender": (4, 2, 0),
     "location": "View3D > Sidebar > FIGDEN", "category": "Add Mesh"
 }
 import bpy
@@ -219,6 +219,11 @@ class FIGDEN_OT_action(bpy.types.Operator):
         try:
             if a in ('Update','Read character','Pose','Rigify','Animate','Export','Hands','KeyHands','Face pose','Key face') and not rig:
                 raise ValueError('Select a FIGDEN rig or generated mesh')
+            if a in ('Match IK','Match FK'):
+                if not rig or context.mode!='POSE':
+                    raise ValueError('Select the native rig in Pose Mode')
+                controls.switch(context,rig,self.style,a=='Match IK')
+                return {'FINISHED'}
             if a in ('Enter pose','Exit pose','Key body','Reset body'):
                 if not rig:
                     raise ValueError('Select a FIGDEN armature or mesh')

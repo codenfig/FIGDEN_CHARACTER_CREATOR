@@ -1,5 +1,5 @@
 import bpy, os
-assert bpy.ops.preferences.addon_install(filepath=os.path.abspath('figden_character_studio_v0.14.0.zip'))=={'FINISHED'}
+assert bpy.ops.preferences.addon_install(filepath=os.path.abspath('figden_character_studio_v0.15.0.zip'))=={'FINISHED'}
 assert bpy.ops.preferences.addon_enable(module='figden')=={'FINISHED'}
 import figden
 assert figden.bl_info['name'] == 'FIGDEN Character Studio'
@@ -9,5 +9,6 @@ assert bpy.ops.figden.action(action='Scan')=={'FINISHED'}
 assert len(bpy.context.scene.figden.entries)==4
 assert bpy.ops.figden.action(action='Enter pose')=={'FINISHED'}
 assert 'target_foot.L' in bpy.context.object.pose.bones
+assert 'knee_pole.L' in bpy.context.object.pose.bones
 assert bpy.ops.figden.action(action='Exit pose')=={'FINISHED'}
 print('INSTALL PASS')

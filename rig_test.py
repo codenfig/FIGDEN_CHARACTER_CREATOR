@@ -13,7 +13,7 @@ act('Update')
 rig = bpy.context.object
 parts = {o['figden_part']:o for o in rig.children}
 p = bpy.context.scene.figden
-assert len(rig.data.bones)==53
+assert len(rig.data.bones)==57
 act('Enter pose')
 assert bpy.context.mode=='POSE'
 def points(name):
