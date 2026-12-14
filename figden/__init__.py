@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 bl_info = {
     "name": "FIGDEN Character Studio", "author": "FIGDEN contributors",
-    "version": (0, 15, 0), "blender": (4, 2, 0),
+    "version": (0, 16, 0), "blender": (4, 2, 0),
     "location": "View3D > Sidebar > FIGDEN", "category": "Add Mesh"
 }
 import bpy
@@ -9,7 +9,7 @@ import bpy.utils.previews
 import json
 import base64
 import zlib
-from . import garment, thumbs, uv, face, sculpt, catalog, fitcheck, controls
+from . import garment, thumbs, uv, face, sculpt, catalog, fitcheck, controls, foot
 import random
 from pathlib import Path
 from bpy.props import (StringProperty, BoolProperty, FloatProperty, FloatVectorProperty,
@@ -22,7 +22,7 @@ TABS = ['Character','Body','Face','Skin','Clothing','Hair','Rigging','Export','L
 LIMBS = ['finger_spread','finger_curl','foot_length']
 BODY = ['weight','muscle','shoulders','chest','waist','hips','legs'] + LIMBS
 FACE = ['eyes','spacing','nose','jaw','mouth','brow']
-FIELDS = ['iris_size','pupil_size','skin_image','skin_roughness','iris','variation','form','age','height','detail','skin','ease','expression']+BODY+FACE
+FIELDS = ['density','iris_size','pupil_size','skin_image','skin_roughness','iris','variation','form','age','height','detail','skin','ease','expression']+BODY+FACE
 icons = None
 
 
@@ -48,10 +48,14 @@ class FigItem(bpy.types.PropertyGroup):
 
 class FigSettings(bpy.types.PropertyGroup):
     tab: choices(TABS)
+    foot_side: choices(['Left','Right'])
+    foot_move: choices(foot.MOVES)
+    foot_angle: FloatProperty(name='Step angle',subtype='ANGLE',default=.174532925,min=-.785398,max=.785398)
     form: choices(['Female','Male'])
     height: FloatProperty(min=1.35,max=2.25,default=1.75,unit='LENGTH')
     age: IntProperty(min=18,max=85,default=30)
     sculpt_resolution: IntProperty(name='Voxels along height',min=200,max=550,default=350)
+    density: choices(['High','Standard','Medium'])
     detail: IntProperty(name='Ring segments',min=8,max=32,default=16)
     iris_size: FloatProperty(name='Iris size',min=.7,max=1.07,default=1)
     pupil_size: FloatProperty(name='Pupil size',min=.45,max=1.5,default=1)
@@ -138,7 +142,9 @@ def restore(p,data,partial=False):
     if p.custom:
         garment.fit(p,json.loads(p.custom))
     for k in FIELDS:
-        if k in ['waist','chest','iris_size','pupil_size','skin_image','skin_roughness','iris','variation'] + LIMBS and k not in data:
+        if k=='density' and k not in data:
+            p.density = 'Standard'
+        elif k in ['waist','chest','iris_size','pupil_size','skin_image','skin_roughness','iris','variation'] + LIMBS and k not in data:
             p.property_unset(k)
         else:
             setattr(p,k,data[k])
@@ -219,6 +225,11 @@ class FIGDEN_OT_action(bpy.types.Operator):
         try:
             if a in ('Update','Read character','Pose','Rigify','Animate','Export','Hands','KeyHands','Face pose','Key face') and not rig:
                 raise ValueError('Select a FIGDEN rig or generated mesh')
+            if a=='Foot step':
+                if not rig or context.mode!='POSE':
+                    raise ValueError('Select the native rig in Pose Mode')
+                foot.pose(context,rig,p)
+                return {'FINISHED'}
             if a in ('Match IK','Match FK'):
                 if not rig or context.mode!='POSE':
                     raise ValueError('Select the native rig in Pose Mode')
@@ -472,6 +483,7 @@ class FIGDEN_PT_panel(bpy.types.Panel):
             catalog.draw(ui,p,icons)
         elif tab=='Character':
             ui.prop(p,'form',expand=True)
+            ui.prop(p,'density',text='Body mesh')
             ui.prop(p,'detail')
             box = ui.box()
             box.label(text='Separate unrigged skin')

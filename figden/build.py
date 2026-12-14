@@ -1,6 +1,6 @@
 import bpy
 import json
-from . import garment, uv, face, controls
+from . import garment, uv, face, controls, density
 from mathutils import Vector, Euler
 from .model import anatomy, geometry, ASSETS, STYLES, SLOTS
 
@@ -232,6 +232,8 @@ def build(context,p,rig,preset):
                         continue
                     group = obj.vertex_groups.get(target) or obj.vertex_groups.new(name=target)
                     group.add([i],weight,'REPLACE')
+        if obj['figden_part']=='Skin':
+            density.refine(context,obj,{'Standard':0,'Medium':1,'High':2}[p.density])
         obj.modifiers.new('Skeleton','ARMATURE').object = rig
     for obj in old:
         remove_part(obj)
@@ -346,6 +348,8 @@ def rigify_copy(context, source):
     for part in parts:
         bindings = {}
         for v in part.data.vertices:
+            # Subdivision blends source groups that can map to the same DEF bone.
+            combined = {}
             for g in v.groups:
                 name = part.vertex_groups[g.group].name
                 for target, weight in deform_weights(name, v.co, control):
@@ -353,7 +357,10 @@ def rigify_copy(context, source):
                     if not bone or not bone.use_deform:
                         raise ValueError('Missing Rigify deform bone ' + target)
                     if weight > 0:
-                        bindings.setdefault(target, []).append((v.index, weight*g.weight))
+                        combined[target] = combined.get(target,0.) + weight*g.weight
+            for target,weight in combined.items():
+                if weight>0:
+                    bindings.setdefault(target, []).append((v.index,weight))
         prepared.append((part, bindings))
     for part, bindings in prepared:
         mesh = part.data.copy()

@@ -132,6 +132,12 @@ def panel(ui,rig,button,p):
             else:
                 box.label(text='Update character to add IK')
                 break
+        box = ui.box()
+        box.label(text='Foot posing')
+        box.prop(p,'foot_side',expand=True)
+        box.prop(p,'foot_move',text='')
+        box.prop(p,'foot_angle')
+        button(box,'Foot step','Apply angle to current pose')
         button(ui,'Key body','Key body and IK')
         button(ui,'Reset body','Reset body and IK')
     else:

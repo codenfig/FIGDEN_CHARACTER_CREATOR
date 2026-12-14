@@ -1,12 +1,12 @@
 # FIGDEN Character Studio
 
-A procedural, stylized human builder for Blender. Version 0.15.0 is an experimental release. All geometry is generated locally. No external models, MPFB installation or downloads are required.
+A procedural, stylized human builder for Blender. Version 0.16.0 is an experimental release. All geometry is generated locally. No external models, MPFB installation or downloads are required.
 
 ## Installation
 
 Running `python3 package.py` verifies and replaces the current installer, then removes older versioned FIGDEN installer ZIPs in the repository root. Move any old releases you want to archive outside that directory before building.
 
-1. Download figden_character_studio_v0.15.0.zip or run `python package.py` from the extracted repository. The GitHub source archive itself is not the installer.
+1. Download figden_character_studio_v0.16.0.zip or run `python package.py` from the extracted repository. The GitHub source archive itself is not the installer.
 2. In Blender, open Edit → Preferences → Add-ons → menu → Install from Disk. Select the installer ZIP and enable FIGDEN Character Studio. It uses Blender's legacy add-on layout.
 3. In Object Mode, press N in the 3D Viewport and choose FIGDEN. New character creates a rig at the 3D cursor. Frame the selection with keypad period. Use Material Preview to see shading.
 
@@ -183,3 +183,19 @@ Select a newly generated FIGDEN character and open **Rigging → Pose full rig**
 4. Use **Key body and IK** to record the switch, including pole transforms. The matching buttons alone do not insert keys. Check the interpolation between frames.
 
 Matching operates on the current frame of the original rig. Extreme twists, nonuniform scaling or extra constraints can change the result. Keep older animated rigs backed up before updating because adding pole constraints can change existing IK animation. For an older unanimated original use Read selected settings followed by Update selected.
+
+## Version 0.16.0 • High-poly characters and foot posing
+
+**Character → Body mesh** controls the generated skin, including the head, hands and feet. New characters and all four starter presets use High. Choose the level before clicking New character or Update selected. For a previously saved original, first read its settings, choose High and update. Older JSON presets load at Standard to preserve their original topology. Recreate any Rigify copy after changing density. Save a backup before updating edited meshes.
+
+| Body mesh | Default skin faces | Use |
+| --- | ---: | --- |
+| Standard | 7,790 | Fast modeling and animation tests |
+| Medium | 31,600 | General posing |
+| High | 126,400 | Close shots and detailed sculpting |
+
+Counts use 16 ring segments. High bakes two Catmull-Clark subdivision levels into the body before armature deformation. Edit Mode and exports contain the dense mesh. The modal preview uses the lighter base geometry. Separate facial animation meshes, clothes and hair keep their own resolution. Subdivision smooths the existing forms and does not add anatomical features. Recheck clothing at seams and joints after changing density. Dense meshes take more memory and make fitting, rig generation and export slower.
+
+### Native foot controls
+
+Choose Rigging → Pose full rig → Foot posing. Pick a side, move and step angle. **Apply angle to current pose** adds the angle each time and engages leg IK. Heel lift pivots at the ball of the foot with the toes held in place. Toe lift rocks back on the heel. Toe pivot turns about the toe tip. Bank rolls across a side of the sole, mirrored for the right foot. These are geometric pivots without floor or shoe collision detection. If the leg cannot reach the new position, the previous pose is restored. Use **Key body and IK** to record the result.

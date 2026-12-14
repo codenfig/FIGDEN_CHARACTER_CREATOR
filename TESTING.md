@@ -79,3 +79,9 @@ Blender 4.3.2 Linux passed test.py and rig_test.py. Run `blender -b --factory-st
 ## 0.15.0
 
 On Blender 4.3.2 Linux, run `blender -b --factory-startup --python-exit-code 1 -P switch_test.py`. This test poses all four limbs with direct rotations, matches IK, offsets each target and pole, then matches FK. It checks joint and endpoint drift below 0.0001 Blender units and absolute hand or foot quaternion dot products above 0.99999. Both switch directions passed for both sides. rig_test.py also passed with the 57-bone armature. These checks cover individual poses. Animation interpolation, extreme twist, GUI interaction and macOS 4.5.16 are unverified.
+
+## 0.16.0
+
+Use Blender 4.3.2 Linux with `blender -b --factory-startup --python-exit-code 1 -P density_test.py`. At 16 segments the three skin meshes measured 7,790, 31,600 and 126,400 polygons. The high mesh had 126,454 vertices. Tests passed for UV presence, mesh validity, normalized native weights, 1,728 garment anchors, legacy density fallback, restoration of Simplify settings and exported glTF skin indices and weights.
+
+Run foot_test.py the same way. Both sides passed all four foot moves with skin and shoe deformation, independent opposite feet, toe position checks, rollback of an unreachable ankle and keyed shoe playback at frames 1 and 12. These checks do not evaluate floor contact, GUI usability or visual realism. macOS 4.5.16 and Blender 4.2 remain unverified for this version.
