@@ -6,6 +6,7 @@ ASSETS = {
     'Jacket':'Clothing', 'Shoes':'Clothing', 'Glasses':'Accessories',
     'Hat':'Accessories', 'Earrings':'Accessories', 'Crop':'Hair',
     'Hoodie':'Clothing', 'Shorts':'Clothing', 'Skirt':'Clothing', 'Boots':'Clothing',
+    'Afro':'Hair', 'Twin Puffs':'Hair', 'Locs':'Hair',
     'Bob':'Hair', 'Bun':'Hair', 'Brows':'Hair', 'Lashes':'Hair', 'Beard':'Hair'
 }
 OUTFITS = {
@@ -282,6 +283,82 @@ def foot(p, side, leg, shoe=False):
         yield 'Toe'+str(i+1)+side,'Skin',([(a,-c,b) for a,b,c in vs],fs,gs)
 
 
+STYLES = ('Crop', 'Bob', 'Bun', 'Afro', 'Twin Puffs', 'Locs')
+
+
+def puff(center, radii, count, texture, phase):
+    """Irregular closed curl envelope, with deterministic multiscale relief."""
+    cx,cy,cz = center
+    a,b,c = radii
+    rows = []
+    for j in range(count//2+1):
+        t = (2*j/(count//2)-1)*1.55
+        rows.append((cx,cy,cz+c*sin(t),a*cos(t),b*cos(t),'head'))
+    verts,faces,groups = surface(rows,True,count)
+    for i,(x,y,z) in enumerate(verts):
+        u,v,w = (x-cx)/a,(y-cy)/b,(z-cz)/c
+        ripple = (sin(17*u+5*w+phase)*cos(15*v-7*w) +
+                  .65*sin(31*w+11*v)*cos(28*u+phase) +
+                  .43*cos(53*v-23*u+phase)*sin(47*w+31*u))
+        factor = 1 + (.015+.052*texture)*ripple
+        verts[i] = (cx+a*u*factor,cy+b*v*factor,cz+c*w*factor)
+    return verts,faces,groups
+
+
+def hair_detail(p, name, volume, texture):
+    count = max(32,p.detail*4)
+    if name=='Afro':
+        # Keep the lower front edge above the brows as volume increases.
+        a = .123+.046*volume
+        b = .136+.042*volume
+        c = .102+.044*volume
+        verts,faces,groups = puff((0,.016,1.729+.019*volume),(a,b,c),count,texture,.8)
+        for i,(x,y,z) in enumerate(verts):
+            if y<0 and z<1.707:
+                lift = min(1,-y/.074)
+                verts[i] = (x,y,z+lift*max(0,1.676-z)*.95)
+        yield verts,faces,groups
+    elif name=='Twin Puffs':
+        r = .052+.045*volume
+        for s in (-1,1):
+            yield puff((s*.104,.033,1.758),(r,r*.98,r*1.08),count,texture,s)
+    elif name=='Locs':
+        # Sweep shorter locks from a central part down over both temples.
+        for sign in (-1,1):
+            for lane in range(8):
+                rows = []
+                for j in range(15):
+                    t = 1-j/14
+                    a = .1+t*1.62
+                    y = -.112+.018*lane+.017*(1-t)+.053*t*t
+                    radius = .108-.054*(y/.11)**2
+                    x = sign*(radius*sin(a)+.008*t+.003*texture*sin(14*t+lane))
+                    z = 1.684+radius*cos(a)-.02*t*t+.012*volume
+                    r = (.0135+.0015*texture*sin(27*t+lane))*(.45 if j==0 else 1)
+                    rows.append((x,y,z,r,r,'head'))
+                yield surface(rows,True,max(8,p.detail//2))
+        # Taper each lock toward its end. Leave a gap over the face.
+        n = max(18,p.detail+10)
+        samples = max(12,p.detail)
+        for i in range(n):
+            angle = -.76+(pi+1.52)*i/(n-1)
+            length = .188+.098*volume+.021*sin(4.7*i)
+            rows = []
+            for j in range(samples+1):
+                t = 1-j/samples
+                z = 1.758-length*t
+                spread = min(1,t*3)
+                radius = .067+.041*spread+.012*t
+                shift = .006*texture*sin(13*t+i*1.7)
+                x = radius*cos(angle)+shift
+                y = .007+1.08*radius*sin(angle)+.004*texture*cos(i+16*t)
+                r = (.013-.004*t)*(1+.12*texture*cos(33*t+i))
+                if j==0:
+                    r *= .3
+                rows.append((x,y,z,r,r,'head'))
+            yield surface(rows,True,max(6,p.detail//2))
+
+
 def geometry(p, items, reference=False):
     parts = {name:rows for name,rows,_ in anatomy(p)}
     bones = parts.pop('Bones')
@@ -411,8 +488,13 @@ def geometry(p, items, reference=False):
         yield oval('Glasses','Glasses',0,-.129,1.632,.017,.003,.003)
     if 'Beard' in items:
         yield oval('Beard','Beard',0,-.064,1.519,.066,.043,.037)
-    for name in ('Crop','Bob','Bun'):
+    for name in STYLES:
         if name in items:
+            item = items.get(name) if hasattr(items,'get') else None
+            volume = getattr(item,'volume',.5)
+            texture = getattr(item,'texture',.6)
+            for detail in hair_detail(p,name,volume,texture):
+                yield name,name,detail
             cap = surface([(0,.003,z,a,b,'head') for z,a,b in [
                 (1.668,.099,.111),(1.705,.101,.114),(1.725,.095,.107),(1.746,.085,.096),
                 (1.763,.072,.081),(1.776,.058,.065),(1.786,.039,.044),(1.792,.012,.014)]],True,2*p.detail)
@@ -420,10 +502,14 @@ def geometry(p, items, reference=False):
             for i in range(2*p.detail):
                 x,y,z = verts[i]
                 verts[i] = (x,y,z-.027*(1+sin(i*pi/p.detail))+.007*sin(i*pi*4/p.detail))
+            for i,(x,y,z) in enumerate(verts):
+                scale = 1 + (volume-.5)*.12*max(0,min(1,(z-1.65)/.08))
+                verts[i] = (x*scale,y*scale,1.65+(z-1.65)*scale)
             yield name,name,cap
             yield oval(name,name,0,.064,1.65,.087,.064,.13 if name=='Bob' else .09)
             if name=='Bun':
-                yield oval(name,name,0,.107,1.741,.064,.068,.064)
+                r = .044+.04*volume
+                yield oval(name,name,0,.107,1.741,r,r+.004,r)
     if 'Hat' in items:
         yield oval('Hat','Hat',0,.004,1.743,.116,.126,.079)
         yield oval('Hat','Hat',0,0,1.706,.165,.172,.009)

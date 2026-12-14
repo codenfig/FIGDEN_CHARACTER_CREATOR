@@ -20,3 +20,7 @@ Add a unique name and category to ASSETS in model.py. Yield (label, material key
 ## Outfit and fabric definitions
 
 OUTFITS in figden/model.py maps each outfit name to the clothing slots it enables. Keep accessories and hair outside these sets. FABRICS in figden/build.py defines Principled shader roughness, sheen, bump strength and noise scale. Register new fabric names in FigItem.fabric as well. Asset JSON includes the fabric name. Records without this field restore Default shading. Applying an outfit preserves custom asset data even when its slot is disabled.
+
+## Hair templates
+
+Add scalp styles to ASSETS with category Hair and to STYLES in figden/model.py. The picker uses STYLES to distinguish scalp hair from independent facial details. Generate additional head-weighted surfaces in hair_detail and keep the item name as the material key. The thumbnail generator uses the default volume and texture. Regenerate previews and check saved asset compatibility and head deformation in test.py.

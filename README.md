@@ -1,12 +1,12 @@
 # FIGDEN Character Studio
 
-A procedural, stylized human builder for Blender. Version 0.7.0 is an experimental release. All geometry is generated locally. No external models, MPFB installation or downloads are required.
+A procedural, stylized human builder for Blender. Version 0.8.0 is an experimental release. All geometry is generated locally. No external models, MPFB installation or downloads are required.
 
 ## Installation
 
 Running `python3 package.py` verifies and replaces the current installer, then removes older versioned FIGDEN installer ZIPs in the repository root. Move any old releases you want to archive outside that directory before building.
 
-1. Download figden_character_studio_v0.7.0.zip or run `python package.py` from the extracted repository. The GitHub source archive itself is not the installer.
+1. Download figden_character_studio_v0.8.0.zip or run `python package.py` from the extracted repository. The GitHub source archive itself is not the installer.
 2. In Blender, open Edit → Preferences → Add-ons → menu → Install from Disk. Select the installer ZIP and enable FIGDEN Character Studio. It uses Blender's legacy add-on layout.
 3. In Object Mode, press N in the 3D Viewport and choose FIGDEN. New character creates a rig at the 3D cursor. Frame the selection with keypad period. Use Material Preview to see shading.
 
@@ -27,7 +27,7 @@ Settings are shared by the scene. When switching characters, select the desired 
 | Face | Set iris color. Adjust eye size and spacing, brow, jaw, nose and mouth. Select Neutral, Smile, Blink or Frown. |
 | Skin | Select a color and adjust procedural skin variation in Material Preview. Adult age increases procedural pore bump strength only. |
 | Clothing | Search or filter, toggle garments and accessories, and choose Edit for color, scale and offset. Increase clearance for tight fits. Untick to remove on the next update. |
-| Hair | Choose one of Crop, Bob or Bun, then add brows, lashes or beard. Clear the shared search field to see all items. |
+| Hair | Choose Crop, Bob, Bun, Afro, Twin Puffs or Locs, then add brows, lashes or beard. Clear the shared search field to see all items. |
 | Rigging | Apply Rest, Wave or T Pose to the selected character. Pose Mode permits manual keyframing. Rest resets upper and lower arm rotations only. |
 | Export | Select a generated part or rig, choose a format and export. Include the correct suffix. Export uses the last built character. |
 
@@ -99,3 +99,13 @@ Open Clothing, choose an outfit and click Select outfit. Click Update selected t
 The folded hood, drawstrings, raised zipper seam and pocket are decorative. The skirt follows the pelvis and can intersect legs during strides. Use the clearance slider to adjust fit. Cotton, Denim, Satin and Leather change roughness, sheen and procedural surface grain. Exporters may omit procedural detail. The material controls do not simulate cloth.
 
 Run `blender -b --factory-startup -P wardrobe.py` from this repository for a Cycles preview of Weekend, Campus and Trail. Use a fresh background session because this script clears its scene.
+
+## Version 0.8.0 • Hair
+
+Select the original character in Object Mode. Click Read selected settings, then open Hair. Click a style name below its thumbnail. This selects the style for editing and replaces other scalp styles while keeping brows, lashes, beard, clothing and accessories. Remove hairstyle clears only the scalp. Press Update selected to rebuild, or New character to create another character.
+
+Volume adjusts the crown, puff size or hanging lock length. Texture adjusts the material roughness and bump and also alters surface relief on Afro and Twin Puffs and the shape of Locs. Use Material Preview for shading. Save asset and Import asset transfer these values and the color, size and position. Older records default to 0.5 volume and 0.6 texture.
+
+Hair is stylized mesh geometry bound to the head. Locks do not simulate gravity or collide with shoulders. Bulky hair can intersect hats, particularly at high volume. Reduce the volume or remove the hat. Recreate older Rigify copies after changing hairstyles.
+
+Run `blender -b --factory-startup -P hairstyles.py` from the project root to render the new styles in Cycles. Run this in a fresh background session since the script clears the scene.

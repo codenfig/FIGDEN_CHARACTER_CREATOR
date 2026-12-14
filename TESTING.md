@@ -45,3 +45,7 @@ Blender 4.3.2 Linux. The suite exercises ten independent digit bends on each of 
 ## 0.7.0 wardrobe
 
 The all-assets scene now contains 24 bound mesh objects. Regression checks cover five outfit combinations, valid generated meshes, thumbnail registration, preservation of glasses and hair, individual asset imports, satin shader roughness and restoration of pre-fabric presets. Weekend, Campus and Trail were rendered in Cycles at rest. The tests do not measure garment collisions in motion or fabric appearance in external renderers.
+
+## 0.8.0 hair
+
+Blender 4.3.2 on Linux. Tests cover six individual scalp choices, generated thumbnail registration, mesh validation, head rotation, removal, import and export of hair settings and defaults for earlier assets. The all-assets stress scene intentionally enables all styles at once and checks 27 bound mesh objects. The normal style picker enables one at a time. Afro, Twin Puffs and Locs were rendered in Cycles. Thumbnail placement in the interactive sidebar, macOS behavior and intersection-free fitting with hats were not verified.

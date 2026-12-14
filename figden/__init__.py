@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 bl_info = {
     "name": "FIGDEN Character Studio", "author": "FIGDEN contributors",
-    "version": (0, 7, 0), "blender": (4, 2, 0),
+    "version": (0, 8, 0), "blender": (4, 2, 0),
     "location": "View3D > Sidebar > FIGDEN", "category": "Add Mesh"
 }
 import bpy
@@ -15,7 +15,7 @@ from pathlib import Path
 from bpy.props import (StringProperty, BoolProperty, FloatProperty, FloatVectorProperty,
                        EnumProperty, CollectionProperty, PointerProperty, IntProperty)
 from .preview import Preview
-from .model import OUTFITS, ASSETS, DEFAULT
+from .model import STYLES, OUTFITS, ASSETS, DEFAULT
 from .build import build, current, pose, metarig, select, rigify_copy, pose_hand
 
 TABS = ['Character','Body','Face','Skin','Clothing','Hair','Rigging','Export']
@@ -36,6 +36,8 @@ def color(rgb):
 
 class FigItem(bpy.types.PropertyGroup):
     worn: BoolProperty()
+    volume: FloatProperty(name='Volume',min=0,max=1,default=.5)
+    texture: FloatProperty(name='Texture',min=0,max=1,default=.6)
     fabric: choices(['Default','Cotton','Denim','Satin','Leather'])
     color: color((.1,.24,.35))
     offset: FloatVectorProperty(subtype='TRANSLATION',unit='LENGTH',min=-1,max=1)
@@ -89,8 +91,17 @@ def init(p):
                       'Earrings':(.88,.52,.09),'Hat':(.4,.2,.075)}.get(key,(.027,.013,.009))
 
 
+def choose_style(p,name):
+    if name and name not in STYLES:
+        raise ValueError('Unknown hairstyle')
+    for style in STYLES:
+        p.items[style].worn = style==name
+    if name:
+        p.selected = name
+
+
 def record(item):
-    return dict(name=item.name,fabric=item.fabric,color=list(item.color),size=item.size,offset=list(item.offset),worn=item.worn)
+    return dict(name=item.name,volume=item.volume,texture=item.texture,fabric=item.fabric,color=list(item.color),size=item.size,offset=list(item.offset),worn=item.worn)
 
 
 def dump(p):
@@ -115,6 +126,8 @@ def restore(p,data,partial=False):
             item.worn = False
     for row in data['items']:
         item = p.items[row['name']]
+        item.volume = row.get('volume',.5)
+        item.texture = row.get('texture',.6)
         item.fabric = row.get('fabric','Default')
         for k in ('color','size','offset','worn'):
             setattr(item,k,row[k])
@@ -150,6 +163,7 @@ class FIGDEN_OT_action(bpy.types.Operator):
     bl_label = 'FIGDEN'
     bl_options = {'REGISTER','UNDO'}
     action: StringProperty()
+    style: StringProperty()
     filepath: StringProperty(subtype='FILE_PATH')
     check_existing: BoolProperty(default=True,options={'HIDDEN'})
 
@@ -183,6 +197,8 @@ class FIGDEN_OT_action(bpy.types.Operator):
                 p.custom = ''
                 p.items.clear()
                 init(p)
+            elif a=='Hair':
+                choose_style(p,self.style)
             elif a=='Outfit':
                 for item in p.items:
                     if ASSETS[item.name]=='Clothing':
@@ -238,6 +254,8 @@ class FIGDEN_OT_action(bpy.types.Operator):
                 restore(p,data,partial=a=='Import asset')
                 if a=='Import asset':
                     p.selected = row['name']
+                    if row['name'] in STYLES:
+                        choose_style(p,row['name'])
             else:
                 raise ValueError('Unknown action')
         except Exception as exc:
@@ -367,6 +385,8 @@ class FIGDEN_PT_panel(bpy.types.Panel):
                 ui.prop(p,'ease')
                 ui.prop(p,'source')
                 button(ui,'Bind','Bind aligned mesh to Custom')
+            if tab=='Hair':
+                button(ui,'Hair','Remove hairstyle')
             ui.prop(p,'query',icon='VIEWZOOM')
             grid = ui.grid_flow(columns=2,even_columns=True)
             for item in p.items:
@@ -378,10 +398,18 @@ class FIGDEN_PT_panel(bpy.types.Panel):
                 box = grid.box()
                 if item.name in icons:
                     box.template_icon(icon_value=icons[item.name].icon_id,scale=4)
-                box.prop(item,'worn',text=item.name,toggle=True)
+                if item.name in STYLES:
+                    op = box.operator('figden.action',text=item.name,depress=item.worn)
+                    op.action = 'Hair'
+                    op.style = item.name
+                else:
+                    box.prop(item,'worn',text=item.name,toggle=True)
             ui.prop(p,'selected',text='Edit')
             item = p.items[p.selected]
             ui.prop(item,'color')
+            if item.name in STYLES:
+                ui.prop(item,'volume',slider=True)
+                ui.prop(item,'texture',slider=True)
             if ASSETS[item.name]=='Clothing':
                 ui.prop(item,'fabric')
             ui.prop(item,'size')

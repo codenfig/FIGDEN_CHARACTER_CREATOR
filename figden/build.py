@@ -2,7 +2,7 @@ import bpy
 import json
 from . import garment
 from mathutils import Vector, Euler
-from .model import anatomy, geometry, ASSETS
+from .model import anatomy, geometry, ASSETS, STYLES
 
 COLORS = dict(Iris=(.12,.048,.018), White=(.92,.91,.84), Dark=(.014,.008,.005), Lip=(.34,.055,.053))
 
@@ -16,7 +16,7 @@ FABRICS = {
 }
 
 
-def material(name, rgb, p, fabric='Default'):
+def material(name, rgb, p, fabric='Default', texture=.6):
     mat = bpy.data.materials.new('Figden '+name)
     mat['figden'] = True
     mat.diffuse_color = (*rgb,1)
@@ -25,6 +25,19 @@ def material(name, rgb, p, fabric='Default'):
     shader = tree.nodes.get('Principled BSDF')
     shader.inputs['Base Color'].default_value = (*rgb,1)
     shader.inputs['Roughness'].default_value = .55
+    if name in STYLES:
+        shader.inputs['Roughness'].default_value = .38+.31*texture
+        shader.inputs['Sheen Weight'].default_value = .19
+        strand = tree.nodes.new('ShaderNodeTexNoise')
+        strand.location = (-700,80)
+        strand.inputs['Scale'].default_value = 92
+        strand.inputs['Detail'].default_value = 4
+        bump = tree.nodes.new('ShaderNodeBump')
+        bump.location = (-400,80)
+        bump.inputs['Strength'].default_value = .75*texture
+        bump.inputs['Distance'].default_value = .002
+        tree.links.new(strand.outputs['Fac'],bump.inputs['Height'])
+        tree.links.new(bump.outputs['Normal'],shader.inputs['Normal'])
     if fabric in FABRICS:
         roughness, sheen, strength, frequency = FABRICS[fabric]
         shader.inputs['Roughness'].default_value = roughness
@@ -119,7 +132,8 @@ def generate(p):
         mesh.update()
         mesh.polygons.foreach_set('use_smooth',[True]*len(faces))
         fabric = getattr(active.get(key),'fabric','Default')
-        mesh.materials.append(material(key,colors[key],p,fabric))
+        texture = getattr(active.get(key),'texture',.6)
+        mesh.materials.append(material(key,colors[key],p,fabric,texture))
         obj = bpy.data.objects.new('FIGDEN '+key,mesh)
         obj['figden_part'] = key
         yield obj, groups
