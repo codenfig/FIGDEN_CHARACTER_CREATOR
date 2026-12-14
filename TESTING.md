@@ -63,3 +63,7 @@ Blender 4.3.2, Linux. The suite tests one-sided blinks on both armatures, signed
 Blender 4.3.2, Linux. Run `blender -b --factory-startup --python-exit-code 1 -P sculpt_test.py` for the sculpting regression checks. Both default forms passed at 200, 350 and 550 voxels along height. The 350 samples had 105,038 and 104,074 vertices respectively. Checks cover connectivity, edge manifoldness, mesh validation, independent data and preservation of source UVs and armature modifiers. They do not detect all self-intersections, fused digits or loss of landmarks.
 
 The all-assets stress scene now contains 29 bound meshes. The main suite checks tooth and tongue displacement in AA on the original and Rigify copy and compares shirt clearance at two torso levels across the chest and waist ranges. Neutral, EE and AA were rendered in Cycles. macOS and other Blender versions remain unverified for this release.
+
+## 0.12.0
+
+Blender 4.3.2 on Linux passed test.py and catalog_test.py. Run each with `blender -b --factory-startup --python-exit-code 1 -P catalog_test.py` substituting the script name. Coverage includes four gallery presets, repeat scanning, PNG registration, malformed JSON skipping, category search, four simultaneous bindings, UVs, armature modifiers, clearance, targeted import and legacy single-slot restoration. Run `python3 -m unittest test_package` and `python3 package.py` before install.py. Interactive sidebar layout and macOS Blender 4.5.16 remain unverified for this release.

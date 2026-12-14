@@ -8,10 +8,10 @@ In Clothing or Hair, choose the item in Edit and adjust its color, size or posit
 
 1. Create a character, apply Rest, choose Read selected settings and work in Object Mode. The default character faces negative Y with Z up.
 2. Import a garment with Blender's import menu or model a separate mesh around the body. Match the silhouette and leave a small gap. Apply any modifiers you want captured on a working copy. Use a single material and avoid internal faces.
-3. Select the FIGDEN rig. In Clothing choose the separate object under Garment mesh. Click Bind aligned mesh to Custom. Save asset to keep this binding. Hide the original mesh to avoid doubled surfaces.
-4. Update selected. Change height or proportions and update again. Inspect seams and try Wave. To replace the custom slot, repeat the binding or import another custom JSON. Disable Custom to remove it from the generated character.
+3. Select the FIGDEN rig. In Clothing choose the separate object under Garment mesh. Choose a Target slot and click Bind aligned mesh to slot. Save asset to keep this binding. Hide the original mesh to avoid doubled surfaces.
+4. Update selected. Change height or proportions and update again. Inspect seams and try Wave. To replace the custom slot, repeat the binding or import another custom JSON. Disable the slot to remove it from the generated character.
 
-Binding samples the four closest points on a fixed 16-segment skin, stores inverse-square weights and a displacement, then evaluates those points on the new body. Each vertex inherits the nearest sample's bone. Watch the underarms, inner thighs and loose skirts where the closest body part can be wrong. Positions, polygon indices and the active UV layer are copied. Textures, existing weights, shape keys and modifiers are omitted. One custom slot is supported. Keep the original file. Use trusted JSON files and modest polygon counts because binding data is stored in scene settings and rig presets.
+Binding samples the four closest points on a fixed 16-segment skin, stores inverse-square weights and a displacement, then evaluates those points on the new body. Each vertex inherits the nearest sample's bone. Watch the underarms, inner thighs and loose skirts where the closest body part can be wrong. Positions, polygon indices and the active UV layer are copied. Textures, existing weights, shape keys and modifiers are omitted. Four custom slots are supported. Keep the original file. Use trusted JSON files and modest polygon counts because binding data is stored in scene settings and rig presets.
 
 ## Add a native template
 
@@ -30,3 +30,11 @@ Add scalp styles to ASSETS with category Hair and to STYLES in figden/model.py. 
 FIGDEN_UV is a per-mesh map. Ring surfaces use a rear seam, individual cap islands and a dedicated face region on the trunk island. Ribbons use rectangular coordinates. Different materials can reuse the same UV space. This is a procedural starting point, with stretching possible at joints, extremities and poles. Keep resolution and topology unchanged after painting. New native templates should follow surface or ribbon ordering, or add a chart definition in figden/uv.py.
 
 Custom binding stores the active UV layer as one pair per polygon corner in face order. Existing coordinates, including tiling outside zero to one, are preserved. Older custom assets without UV data receive a separate island per face. For coherent fabric patterns unwrap the source before binding.
+
+## Building a local library
+
+Save character or asset JSON in a folder or one level below it. For example, place Top.json and its optional square Top.png together under Summer. Choose the parent folder in Library and refresh. Summer becomes a searchable category. The bundled examples use 192 × 192 PNGs and can be regenerated with `blender -b --factory-startup -P make_gallery.py` from the repository root.
+
+Pick Custom, Custom 2, Custom 3 or Custom 4 before binding or importing a custom asset. Save asset writes the item selected in Edit. Importing it replaces the target binding. Built-in styles keep their original item names. Older characters use the first slot. Disable a garment and update to remove it from the character while retaining its binding.
+
+Adjust Layer clearance to move the garment along its mesh normals by up to 35 mm at reference scale. Check normal direction and test poses. Clearance cannot resolve every intersection or simulate cloth.

@@ -23,7 +23,7 @@ def assert_uv(obj):
 old_uv=assert_uv(p.source)
 act("Bind")
 for item in p.items:
-    item.worn = True
+    item.worn = item.name not in figden.SLOTS[1:]
 p.form='Male'
 p.height=2
 p.expression='Smile'

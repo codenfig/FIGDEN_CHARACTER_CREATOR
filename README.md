@@ -1,12 +1,12 @@
 # FIGDEN Character Studio
 
-A procedural, stylized human builder for Blender. Version 0.11.0 is an experimental release. All geometry is generated locally. No external models, MPFB installation or downloads are required.
+A procedural, stylized human builder for Blender. Version 0.12.0 is an experimental release. All geometry is generated locally. No external models, MPFB installation or downloads are required.
 
 ## Installation
 
 Running `python3 package.py` verifies and replaces the current installer, then removes older versioned FIGDEN installer ZIPs in the repository root. Move any old releases you want to archive outside that directory before building.
 
-1. Download figden_character_studio_v0.11.0.zip or run `python package.py` from the extracted repository. The GitHub source archive itself is not the installer.
+1. Download figden_character_studio_v0.12.0.zip or run `python package.py` from the extracted repository. The GitHub source archive itself is not the installer.
 2. In Blender, open Edit → Preferences → Add-ons → menu → Install from Disk. Select the installer ZIP and enable FIGDEN Character Studio. It uses Blender's legacy add-on layout.
 3. In Object Mode, press N in the 3D Viewport and choose FIGDEN. New character creates a rig at the 3D cursor. Frame the selection with keypad period. Use Material Preview to see shading.
 
@@ -148,3 +148,9 @@ Open FIGDEN_Face_Demo.blend and press Space to play the 96-frame example. The in
 Sculpting uses Blender voxel remeshing. Start at 350 voxels along the character height. Lower values run faster and can fuse fingers and toes or soften facial features. Higher values require more memory. The operator checks for a single connected surface with two faces per edge and rejects failed copies. It leaves the source character intact. The copy includes only the skin mesh. It has no eyes, hair, clothing, separate mouth surfaces, rig, materials, UVs, animation or live parameter controls. Retopologize and bind separately for animation. This tool does not replace the editable character.
 
 To reproduce the facial comparison in a new background session, run `blender -b --factory-startup -P anatomy.py`. The script clears its startup scene and writes anatomy.png.
+
+## Version 0.12.0 • Local library
+
+Open FIGDEN → Library, leave the folder blank and click **Refresh library**. Choose Amani, Baraka, Juma or Neema, then use **New character** or **Update selected** in Character. Loading a character replaces the current panel settings. Save any edits first.
+
+Select your own folder and refresh to browse local JSON presets. Search matches filenames and category folders. Filter by type and use the page control for more than eight results. Refresh after changing files. A matching PNG supplies the preview. See ASSETS.md for garment slots and fitting.

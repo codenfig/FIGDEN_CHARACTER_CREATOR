@@ -9,6 +9,9 @@ ASSETS = {
     'Afro':'Hair', 'Twin Puffs':'Hair', 'Locs':'Hair',
     'Bob':'Hair', 'Bun':'Hair', 'Brows':'Hair', 'Lashes':'Hair', 'Beard':'Hair'
 }
+SLOTS = ('Custom','Custom 2','Custom 3','Custom 4')
+# Append the extra slots so old enum indices still reference the same items.
+ASSETS.update({key:'Clothing' for key in SLOTS[1:]})
 OUTFITS = {
     'Everyday': {'Shirt','Trousers','Shoes'},
     'Weekend': {'Hoodie','Shorts','Shoes'},

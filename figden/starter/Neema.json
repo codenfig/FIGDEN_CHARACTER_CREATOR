@@ -1,0 +1,543 @@
+{
+  "iris_size": 1.0,
+  "pupil_size": 1.0,
+  "skin_image": "",
+  "skin_roughness": 0.550000011920929,
+  "iris": [
+    0.11999999731779099,
+    0.04800000041723251,
+    0.017999999225139618
+  ],
+  "variation": 0.3199999928474426,
+  "form": "Female",
+  "age": 30,
+  "height": 1.75,
+  "detail": 16,
+  "skin": [
+    0.3100000023841858,
+    0.11400000005960464,
+    0.05299999937415123
+  ],
+  "ease": 0.0,
+  "expression": "Smile",
+  "weight": 0.0,
+  "muscle": 0.0,
+  "shoulders": 0.0,
+  "chest": 0.0,
+  "waist": 0.0,
+  "hips": 0.0,
+  "legs": 0.0,
+  "finger_spread": 0.0,
+  "finger_curl": 0.0,
+  "foot_length": 0.0,
+  "eyes": 0.0,
+  "spacing": 0.0,
+  "nose": 0.0,
+  "jaw": -0.2800000011920929,
+  "mouth": 0.0,
+  "brow": 0.0,
+  "custom": "",
+  "version": 1,
+  "items": [
+    {
+      "name": "Custom",
+      "binding": "",
+      "clearance": 0.0,
+      "volume": 0.5,
+      "texture": 0.6000000238418579,
+      "fabric": "Default",
+      "color": [
+        0.027000000700354576,
+        0.013000000268220901,
+        0.008999999612569809
+      ],
+      "size": 1.0,
+      "offset": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "worn": false
+    },
+    {
+      "name": "Shirt",
+      "binding": "",
+      "clearance": 0.0,
+      "volume": 0.5,
+      "texture": 0.6000000238418579,
+      "fabric": "Default",
+      "color": [
+        0.024000000208616257,
+        0.3199999928474426,
+        0.28999999165534973
+      ],
+      "size": 1.0,
+      "offset": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "worn": false
+    },
+    {
+      "name": "Trousers",
+      "binding": "",
+      "clearance": 0.0,
+      "volume": 0.5,
+      "texture": 0.6000000238418579,
+      "fabric": "Default",
+      "color": [
+        0.02500000037252903,
+        0.05299999937415123,
+        0.11999999731779099
+      ],
+      "size": 1.0,
+      "offset": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "worn": false
+    },
+    {
+      "name": "Dress",
+      "binding": "",
+      "clearance": 0.0,
+      "volume": 0.5,
+      "texture": 0.6000000238418579,
+      "fabric": "Default",
+      "color": [
+        0.49000000953674316,
+        0.04600000008940697,
+        0.09200000017881393
+      ],
+      "size": 1.0,
+      "offset": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "worn": true
+    },
+    {
+      "name": "Jacket",
+      "binding": "",
+      "clearance": 0.0,
+      "volume": 0.5,
+      "texture": 0.6000000238418579,
+      "fabric": "Default",
+      "color": [
+        0.02800000086426735,
+        0.11999999731779099,
+        0.0949999988079071
+      ],
+      "size": 1.0,
+      "offset": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "worn": false
+    },
+    {
+      "name": "Shoes",
+      "binding": "",
+      "clearance": 0.0,
+      "volume": 0.5,
+      "texture": 0.6000000238418579,
+      "fabric": "Default",
+      "color": [
+        0.027000000700354576,
+        0.013000000268220901,
+        0.008999999612569809
+      ],
+      "size": 1.0,
+      "offset": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "worn": true
+    },
+    {
+      "name": "Glasses",
+      "binding": "",
+      "clearance": 0.0,
+      "volume": 0.5,
+      "texture": 0.6000000238418579,
+      "fabric": "Default",
+      "color": [
+        0.027000000700354576,
+        0.013000000268220901,
+        0.008999999612569809
+      ],
+      "size": 1.0,
+      "offset": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "worn": false
+    },
+    {
+      "name": "Hat",
+      "binding": "",
+      "clearance": 0.0,
+      "volume": 0.5,
+      "texture": 0.6000000238418579,
+      "fabric": "Default",
+      "color": [
+        0.4000000059604645,
+        0.20000000298023224,
+        0.07500000298023224
+      ],
+      "size": 1.0,
+      "offset": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "worn": false
+    },
+    {
+      "name": "Earrings",
+      "binding": "",
+      "clearance": 0.0,
+      "volume": 0.5,
+      "texture": 0.6000000238418579,
+      "fabric": "Default",
+      "color": [
+        0.8799999952316284,
+        0.5199999809265137,
+        0.09000000357627869
+      ],
+      "size": 1.0,
+      "offset": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "worn": true
+    },
+    {
+      "name": "Crop",
+      "binding": "",
+      "clearance": 0.0,
+      "volume": 0.5,
+      "texture": 0.6000000238418579,
+      "fabric": "Default",
+      "color": [
+        0.027000000700354576,
+        0.013000000268220901,
+        0.008999999612569809
+      ],
+      "size": 1.0,
+      "offset": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "worn": false
+    },
+    {
+      "name": "Hoodie",
+      "binding": "",
+      "clearance": 0.0,
+      "volume": 0.5,
+      "texture": 0.6000000238418579,
+      "fabric": "Cotton",
+      "color": [
+        0.47999998927116394,
+        0.12700000405311584,
+        0.03500000014901161
+      ],
+      "size": 1.0,
+      "offset": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "worn": false
+    },
+    {
+      "name": "Shorts",
+      "binding": "",
+      "clearance": 0.0,
+      "volume": 0.5,
+      "texture": 0.6000000238418579,
+      "fabric": "Denim",
+      "color": [
+        0.04600000008940697,
+        0.11500000208616257,
+        0.2199999988079071
+      ],
+      "size": 1.0,
+      "offset": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "worn": false
+    },
+    {
+      "name": "Skirt",
+      "binding": "",
+      "clearance": 0.0,
+      "volume": 0.5,
+      "texture": 0.6000000238418579,
+      "fabric": "Satin",
+      "color": [
+        0.1599999964237213,
+        0.03500000014901161,
+        0.10499999672174454
+      ],
+      "size": 1.0,
+      "offset": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "worn": false
+    },
+    {
+      "name": "Boots",
+      "binding": "",
+      "clearance": 0.0,
+      "volume": 0.5,
+      "texture": 0.6000000238418579,
+      "fabric": "Leather",
+      "color": [
+        0.08799999952316284,
+        0.02800000086426735,
+        0.012000000104308128
+      ],
+      "size": 1.0,
+      "offset": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "worn": false
+    },
+    {
+      "name": "Afro",
+      "binding": "",
+      "clearance": 0.0,
+      "volume": 0.5,
+      "texture": 0.6000000238418579,
+      "fabric": "Default",
+      "color": [
+        0.027000000700354576,
+        0.013000000268220901,
+        0.008999999612569809
+      ],
+      "size": 1.0,
+      "offset": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "worn": false
+    },
+    {
+      "name": "Twin Puffs",
+      "binding": "",
+      "clearance": 0.0,
+      "volume": 0.5,
+      "texture": 0.6000000238418579,
+      "fabric": "Default",
+      "color": [
+        0.027000000700354576,
+        0.013000000268220901,
+        0.008999999612569809
+      ],
+      "size": 1.0,
+      "offset": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "worn": false
+    },
+    {
+      "name": "Locs",
+      "binding": "",
+      "clearance": 0.0,
+      "volume": 0.5,
+      "texture": 0.6000000238418579,
+      "fabric": "Default",
+      "color": [
+        0.027000000700354576,
+        0.013000000268220901,
+        0.008999999612569809
+      ],
+      "size": 1.0,
+      "offset": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "worn": true
+    },
+    {
+      "name": "Bob",
+      "binding": "",
+      "clearance": 0.0,
+      "volume": 0.5,
+      "texture": 0.6000000238418579,
+      "fabric": "Default",
+      "color": [
+        0.027000000700354576,
+        0.013000000268220901,
+        0.008999999612569809
+      ],
+      "size": 1.0,
+      "offset": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "worn": false
+    },
+    {
+      "name": "Bun",
+      "binding": "",
+      "clearance": 0.0,
+      "volume": 0.5,
+      "texture": 0.6000000238418579,
+      "fabric": "Default",
+      "color": [
+        0.027000000700354576,
+        0.013000000268220901,
+        0.008999999612569809
+      ],
+      "size": 1.0,
+      "offset": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "worn": false
+    },
+    {
+      "name": "Brows",
+      "binding": "",
+      "clearance": 0.0,
+      "volume": 0.5,
+      "texture": 0.6000000238418579,
+      "fabric": "Default",
+      "color": [
+        0.027000000700354576,
+        0.013000000268220901,
+        0.008999999612569809
+      ],
+      "size": 1.0,
+      "offset": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "worn": true
+    },
+    {
+      "name": "Lashes",
+      "binding": "",
+      "clearance": 0.0,
+      "volume": 0.5,
+      "texture": 0.6000000238418579,
+      "fabric": "Default",
+      "color": [
+        0.027000000700354576,
+        0.013000000268220901,
+        0.008999999612569809
+      ],
+      "size": 1.0,
+      "offset": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "worn": true
+    },
+    {
+      "name": "Beard",
+      "binding": "",
+      "clearance": 0.0,
+      "volume": 0.5,
+      "texture": 0.6000000238418579,
+      "fabric": "Default",
+      "color": [
+        0.027000000700354576,
+        0.013000000268220901,
+        0.008999999612569809
+      ],
+      "size": 1.0,
+      "offset": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "worn": false
+    },
+    {
+      "name": "Custom 2",
+      "binding": "",
+      "clearance": 0.0,
+      "volume": 0.5,
+      "texture": 0.6000000238418579,
+      "fabric": "Default",
+      "color": [
+        0.027000000700354576,
+        0.013000000268220901,
+        0.008999999612569809
+      ],
+      "size": 1.0,
+      "offset": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "worn": false
+    },
+    {
+      "name": "Custom 3",
+      "binding": "",
+      "clearance": 0.0,
+      "volume": 0.5,
+      "texture": 0.6000000238418579,
+      "fabric": "Default",
+      "color": [
+        0.027000000700354576,
+        0.013000000268220901,
+        0.008999999612569809
+      ],
+      "size": 1.0,
+      "offset": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "worn": false
+    },
+    {
+      "name": "Custom 4",
+      "binding": "",
+      "clearance": 0.0,
+      "volume": 0.5,
+      "texture": 0.6000000238418579,
+      "fabric": "Default",
+      "color": [
+        0.027000000700354576,
+        0.013000000268220901,
+        0.008999999612569809
+      ],
+      "size": 1.0,
+      "offset": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "worn": false
+    }
+  ]
+}

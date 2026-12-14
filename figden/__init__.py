@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 bl_info = {
     "name": "FIGDEN Character Studio", "author": "FIGDEN contributors",
-    "version": (0, 11, 0), "blender": (4, 2, 0),
+    "version": (0, 12, 0), "blender": (4, 2, 0),
     "location": "View3D > Sidebar > FIGDEN", "category": "Add Mesh"
 }
 import bpy
@@ -9,16 +9,16 @@ import bpy.utils.previews
 import json
 import base64
 import zlib
-from . import garment, thumbs, uv, face, sculpt
+from . import garment, thumbs, uv, face, sculpt, catalog
 import random
 from pathlib import Path
 from bpy.props import (StringProperty, BoolProperty, FloatProperty, FloatVectorProperty,
                        EnumProperty, CollectionProperty, PointerProperty, IntProperty)
 from .preview import Preview
-from .model import STYLES, OUTFITS, ASSETS, DEFAULT
+from .model import SLOTS, STYLES, OUTFITS, ASSETS, DEFAULT
 from .build import build, current, pose, metarig, select, rigify_copy, pose_hand
 
-TABS = ['Character','Body','Face','Skin','Clothing','Hair','Rigging','Export']
+TABS = ['Character','Body','Face','Skin','Clothing','Hair','Rigging','Export','Library']
 LIMBS = ['finger_spread','finger_curl','foot_length']
 BODY = ['weight','muscle','shoulders','chest','waist','hips','legs'] + LIMBS
 FACE = ['eyes','spacing','nose','jaw','mouth','brow']
@@ -36,6 +36,8 @@ def color(rgb):
 
 class FigItem(bpy.types.PropertyGroup):
     worn: BoolProperty()
+    binding: StringProperty()
+    clearance: FloatProperty(name='Layer clearance',min=0,max=.035,unit='LENGTH')
     volume: FloatProperty(name='Volume',min=0,max=1,default=.5)
     texture: FloatProperty(name='Texture',min=0,max=1,default=.6)
     fabric: choices(['Default','Cotton','Denim','Satin','Leather'])
@@ -66,6 +68,13 @@ class FigSettings(bpy.types.PropertyGroup):
     category: choices(['All','Clothing','Accessories'])
     selected: choices(['Shirt']+[s for s in ASSETS if s!='Shirt'])
     custom: StringProperty()
+    slot: choices(SLOTS)
+    folder: StringProperty(name='Library folder',subtype='DIR_PATH')
+    indexed_folder: StringProperty(options={'SKIP_SAVE'})
+    entries: CollectionProperty(type=catalog.CatalogEntry,options={'SKIP_SAVE'})
+    filter_kind: choices(['All','Characters','Clothing','Accessories','Hair'])
+    search: StringProperty(name='Name or category',update=lambda self,context: setattr(self,'page',1))
+    page: IntProperty(default=1,min=1)
     source: PointerProperty(type=bpy.types.Object,name='Garment mesh')
     hand_side: choices(['Both','Left','Right'])
     face_pose: choices(list(face.PRESETS)+['Custom'])
@@ -112,7 +121,7 @@ def choose_style(p,name):
 
 
 def record(item):
-    return dict(name=item.name,volume=item.volume,texture=item.texture,fabric=item.fabric,color=list(item.color),size=item.size,offset=list(item.offset),worn=item.worn)
+    return dict(name=item.name,binding=item.binding,clearance=item.clearance,volume=item.volume,texture=item.texture,fabric=item.fabric,color=list(item.color),size=item.size,offset=list(item.offset),worn=item.worn)
 
 
 def dump(p):
@@ -135,8 +144,15 @@ def restore(p,data,partial=False):
     if not partial:
         for item in p.items:
             item.worn = False
+            item.binding = ''
+            item.clearance = 0
     for row in data['items']:
         item = p.items[row['name']]
+        if item.name in SLOTS[1:]:
+            item.binding = row.get('binding','')
+            if item.binding:
+                garment.fit(p,json.loads(item.binding))
+        item.clearance = row.get('clearance',0)
         item.volume = row.get('volume',.5)
         item.texture = row.get('texture',.6)
         item.fabric = row.get('fabric','Default')
@@ -202,6 +218,18 @@ class FIGDEN_OT_action(bpy.types.Operator):
         try:
             if a in ('Update','Read character','Pose','Rigify','Animate','Export','Hands','KeyHands','Face pose','Key face') and not rig:
                 raise ValueError('Select a FIGDEN rig or generated mesh')
+            if a=='Scan':
+                skipped = catalog.scan(p,icons)
+                self.report({'INFO'},f'{len(p.entries)} records, {skipped} skipped')
+                return {'FINISHED'}
+            if a=='Browse':
+                root = catalog.directory(p)
+                if str(root)!=p.indexed_folder or not path.resolve().is_relative_to(root):
+                    raise ValueError('Refresh the current library folder')
+                entry = next((e for e in p.entries if e.path==str(path)),None)
+                if not entry or path.is_symlink():
+                    raise ValueError('Refresh the catalog first')
+                a = 'Load' if entry.kind=='Characters' else 'Import asset'
             if a=='Reset':
                 for k in FIELDS:
                     p.property_unset(k)
@@ -232,9 +260,12 @@ class FIGDEN_OT_action(bpy.types.Operator):
                     raise ValueError('Select FIGDEN and choose an aligned mesh')
                 data = garment.bind(context,rig,p.source,p)
                 garment.fit(p,data)
-                p.custom = json.dumps(data)
-                p.selected = 'Custom'
-                p.items['Custom'].worn = True
+                if p.slot=='Custom':
+                    p.custom = json.dumps(data)
+                else:
+                    p.items[p.slot].binding = json.dumps(data)
+                p.selected = p.slot
+                p.items[p.slot].worn = True
             elif a in ('Face pose','Key face'):
                 face.apply(rig,p,keyframe=a=='Key face')
             elif a in ('Hands','KeyHands'):
@@ -262,22 +293,36 @@ class FIGDEN_OT_action(bpy.types.Operator):
             elif a=='Export':
                 export(context,rig,path,p.format)
             elif a in ('Save','Save asset'):
-                payload = before if a=='Save' else json.dumps(dict(version=1,custom=p.custom if p.selected=='Custom' else '',items=[record(p.items[p.selected])]),indent=2)
+                payload = before
+                if a=='Save asset':
+                    item = p.items[p.selected]
+                    binding = p.custom if item.name=='Custom' else item.binding
+                    if item.name in SLOTS and not binding:
+                        raise ValueError('This custom slot is empty')
+                    row = record(item)
+                    if item.name in SLOTS:
+                        row.update(name='Custom',binding='')
+                    payload = json.dumps(dict(version=1,custom=binding,items=[row]),indent=2)
                 path.write_text(payload,encoding='utf8')
             elif a in ('Load','Import asset'):
                 data = json.loads(path.read_text(encoding='utf8'))
+                kind,_ = catalog.classify(data)
+                if (a=='Load') != (kind=='Characters'):
+                    raise ValueError('Choose a matching FIGDEN character or asset file')
                 if a=='Import asset':
                     row = data['items'][0]
                     row['worn'] = True
-                    if row['name']=='Custom':
-                        if not data.get('custom'):
+                    previous = json.loads(before)
+                    if row['name'] in SLOTS:
+                        binding = data.get('custom') or row.get('binding')
+                        if not binding:
                             raise ValueError('Missing garment data')
-                        previous = json.loads(before)
-                        previous['custom'] = data['custom']
-                        before_import = previous
-                    else:
-                        before_import = json.loads(before)
-                    data = dict(before_import,items=[row],version=data['version'])
+                        row['name'] = p.slot
+                        if p.slot=='Custom':
+                            previous['custom'] = binding
+                        else:
+                            row['binding'] = binding
+                    data = dict(previous,items=[row],version=data['version'])
                 restore(p,data,partial=a=='Import asset')
                 if a=='Import asset':
                     p.selected = row['name']
@@ -391,7 +436,9 @@ class FIGDEN_PT_panel(bpy.types.Panel):
         for tab in TABS:
             grid.prop_enum(p,'tab',tab)
         tab = p.tab
-        if tab=='Character':
+        if tab=='Library':
+            catalog.draw(ui,p,icons)
+        elif tab=='Character':
             ui.prop(p,'form',expand=True)
             ui.prop(p,'detail')
             box = ui.box()
@@ -431,7 +478,8 @@ class FIGDEN_PT_panel(bpy.types.Panel):
                 ui.prop(p,'category',text='')
                 ui.prop(p,'ease')
                 ui.prop(p,'source')
-                button(ui,'Bind','Bind aligned mesh to Custom')
+                ui.prop(p,'slot',text='Target slot')
+                button(ui,'Bind','Bind aligned mesh to slot')
             if tab=='Hair':
                 button(ui,'Hair','Remove hairstyle')
             ui.prop(p,'query',icon='VIEWZOOM')
@@ -459,6 +507,7 @@ class FIGDEN_PT_panel(bpy.types.Panel):
                 ui.prop(item,'texture',slider=True)
             if ASSETS[item.name]=='Clothing':
                 ui.prop(item,'fabric')
+                ui.prop(item,'clearance',slider=True)
             ui.prop(item,'size')
             ui.prop(item,'offset')
             row = ui.row()
@@ -483,7 +532,7 @@ class FIGDEN_PT_panel(bpy.types.Panel):
             button(ui,'Export','Export selected character')
 
 
-classes = (FigItem,FigSettings,FIGDEN_OT_action,FIGDEN_OT_preview,FIGDEN_PT_panel)
+classes = (catalog.CatalogEntry,FigItem,FigSettings,FIGDEN_OT_action,FIGDEN_OT_preview,FIGDEN_PT_panel)
 
 
 def register():

@@ -2,7 +2,7 @@ import bpy
 import json
 from . import garment, uv, face
 from mathutils import Vector, Euler
-from .model import anatomy, geometry, ASSETS, STYLES
+from .model import anatomy, geometry, ASSETS, STYLES, SLOTS
 
 COLORS = dict(Enamel=(.79,.71,.58), Tongue=(.33,.046,.055), Iris=(.12,.048,.018), White=(.92,.91,.84), Dark=(.014,.008,.005), Lip=(.34,.055,.053))
 
@@ -133,13 +133,19 @@ def generate(p,animated=False):
         f.extend(tuple(i+base for i in face) for face in faces)
         for bone,ids in groups.items():
             g.setdefault(bone,[]).extend(i+base for i in ids)
-    if 'Custom' in active:
-        if not p.custom:
-            raise ValueError('Bind or import a custom garment first')
-        custom = json.loads(p.custom)
-        chunks['Custom'] = garment.fit(p,custom)
-        if not custom.get('uv'):
-            islands['Custom'] = [(1,uv.circle(len(face))) for face in custom['faces']]
+    custom_uv = {}
+    for slot in SLOTS:
+        if slot not in active:
+            continue
+        payload = p.custom if slot=='Custom' else getattr(active[slot],'binding','')
+        if not payload:
+            raise ValueError('Bind or import a mesh into '+slot+' first')
+        custom = json.loads(payload)
+        chunks[slot] = garment.fit(p,custom)
+        if custom.get('uv'):
+            custom_uv[slot] = custom['uv']
+        else:
+            islands[slot] = [(1,uv.circle(len(face))) for face in custom['faces']]
     colors = dict(COLORS,Skin=p.skin,Iris=getattr(p,'iris',COLORS['Iris']))
     for key,(verts,faces,groups) in chunks.items():
         if key in active:
@@ -150,8 +156,14 @@ def generate(p,animated=False):
         mesh = bpy.data.meshes.new(key)
         mesh.from_pydata([Vector(v)*scale for v in verts],[],faces)
         mesh.update()
-        if key=='Custom' and custom.get('uv'):
-            uv.apply(mesh,custom['uv'])
+        clearance = getattr(active.get(key),'clearance',0)
+        if clearance:
+            normals = [v.normal.copy() for v in mesh.vertices]
+            for vertex,normal in zip(mesh.vertices,normals):
+                vertex.co += normal * clearance * scale
+            mesh.update()
+        if key in custom_uv:
+            uv.apply(mesh,custom_uv[key])
         else:
             uv.apply(mesh,uv.pack(islands[key]))
         mesh.polygons.foreach_set('use_smooth',[True]*len(faces))

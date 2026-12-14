@@ -31,6 +31,9 @@ def build(root):
         with ZipFile(staged, 'w', ZIP_DEFLATED) as archive:
             for path in sources:
                 archive.write(path, 'figden/' + path.name)
+            for path in sorted((root / 'figden' / 'starter').glob('*')):
+                if path.suffix in ('.json','.png'):
+                    archive.write(path,path.relative_to(root))
             for name in DOCS:
                 archive.write(root / name, 'figden/' + name)
         with ZipFile(staged) as archive:
