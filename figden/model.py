@@ -112,12 +112,12 @@ def surface(rows, closed, count):
 
 def core(p, torso):
     """Continuous trunk and head, with cheek, orbital and nasal relief."""
-    jaw = .068 + .012*p.jaw
+    jaw = .063 + .012*p.jaw
     profile = [
-        (1.478,0,.049,.049),(1.497,.001,.048,.05),
-        (1.505,-.014,.05,.067),(1.516,-.018,.056,.081),
-        (1.532,-.014,jaw,.09),(1.554,-.012,.077+.006*p.jaw,.094),
-        (1.582,-.008,.087,.099),(1.608,-.005,.092,.103),
+        (1.478,0,.049,.049),(1.497,-.003,.046,.054),
+        (1.505,-.014,.047,.068),(1.516,-.019,.052,.082),
+        (1.532,-.014,jaw,.091),(1.554,-.01,.075+.006*p.jaw,.094),
+        (1.582,-.008,.084,.099),(1.608,-.005,.092,.103),
         (1.635,.001,.094,.108),(1.666,.003,.094,.108),
         (1.7,.006,.091,.102),(1.733,.009,.079,.087),
         (1.755,.009,.059,.067),(1.77,.009,.033,.037),
@@ -129,7 +129,15 @@ def core(p, torso):
             steps = max(1,round((z-z0)/.004))
             for j in range(1, steps):
                 t = j/steps
-                rows.append((0,y0+t*(y-y0),z0+t*(z-z0),a0+t*(a-a0),b0+t*(b-b0),'head'))
+                # Match tangents at the profile stations, including uneven spacing.
+                prev = profile[max(0,i-2)]
+                nxt = profile[min(len(profile)-1,i+1)]
+                def curve(k):
+                    v0,v1 = profile[i-1][k],profile[i][k]
+                    m0 = (v1-prev[k])*(z-z0)/(z-prev[0])
+                    m1 = (nxt[k]-v0)*(z-z0)/(nxt[0]-z0)
+                    return v0+(v1-v0)*t*t*(3-2*t)+t*(1-t)*((1-t)*m0-t*m1)
+                rows.append((0,curve(1),z0+t*(z-z0),curve(2),curve(3),'head'))
         rows.append((0,y,z,a,b,'head'))
     count = max(48,4*p.detail)
     verts,faces,groups = surface(rows,True,count)
@@ -139,14 +147,14 @@ def core(p, torso):
             continue
         def relief(cx,cz,rx,rz):
             return exp(-((abs(x)-cx)/rx)**2-((z-cz)/rz)**2)
-        depth = (.022+.006*p.nose)*relief(0,1.591,.013+.003*p.nose,.014)
-        depth += .011*relief(0,1.61,.012,.029)
-        depth += .009*relief(.012,1.585,.007,.007)
-        depth += .006*relief(.049,1.599,.024,.021)
+        depth = (.025+.006*p.nose)*relief(0,1.592,.012+.003*p.nose,.012)
+        depth += .014*relief(0,1.61,.010,.028)
+        depth += .014*relief(.012,1.585,.006,.007)
+        depth += .008*relief(.049,1.599,.024,.021)
         depth += .005*relief(.037,1.642,.03,.013)
         depth -= .004*relief(.037,1.623,.026,.013)
-        depth += .003*relief(0,1.554,.031,.019)
-        depth += .0026*relief(0,1.526,.024,.014)
+        depth += .004*relief(0,1.554,.031,.019)
+        depth += .004*relief(0,1.523,.024,.011)
         depth -= .0018*relief(0,1.568,.004,.007)
         depth -= .0015*relief(.029,1.562,.007,.016)
         verts[i] = (x,y-depth,z)
@@ -171,9 +179,9 @@ def features(p,items,oval):
     def lips(u,v):
         x = u*.028*(1+.26*p.mouth)
         taper = (1.001-u*u)**.7
-        arc = .009*smile*u*u
+        arc = .009*smile*u*u+.0016*u*u-.00065*cos(2*pi*u)*taper
         height = .006 if v<0 else .004+.002*exp(-((abs(u)-.3)/.22)**2)
-        return (x,-.11+6*x*x-.004*(1-v*v)*taper,1.555+arc+v*height*taper)
+        return (x,-.110+6*x*x-.004*(1-v*v)*taper-.0018*sin(pi*abs(v))*taper,1.555+arc+v*height*taper)
     yield 'Upper lip','Lip',ribbon(lambda u,v:lips(u,(v+1)/2),24,3)
     yield 'Lower lip','Lip',ribbon(lambda u,v:lips(u,(v-1)/2),24,3)
     def seam(u,v):
@@ -195,36 +203,56 @@ def features(p,items,oval):
     yield 'Tongue','Tongue',ribbon(tongue,24,4)
 
     for s in (-1,1):
-        yield oval('Ear','Skin',s*.092,.002,1.599,.014,.018,.029)
-        yield oval('Nostril','Dark',s*.01,-.123,1.583,.0036,.002,.0017)
+        def ear(u,v):
+            t = pi*(u+1)
+            radius = .52-.48*v
+            rim = .006*exp(-((v+.64)/.24)**2)+.003*exp(-((v-.12)/.2)**2)
+            return (s*(.089+.016*radius*cos(t)*s+.005*radius*sin(t)),
+                    -.008-rim+.007*v*v,1.598+.029*radius*sin(t))
+        yield oval('Ear','Skin',s*.091,.005,1.598,.013,.013,.028)
+        yield 'Helix','Skin',ribbon(ear,40,12)
+        yield oval('Nostril','Dark',s*.009,-.122,1.582,.003,.0018,.0013)
         center = s*(.036+.007*p.spacing)
-        r = .009*(1+.24*p.eyes)
+        r = .0071*(1+.24*p.eyes)
         blink = p.expression=='Blink'
         def eye(u,v):
-            x = center+.02*u
+            x = center+.0165*u
             arc = (1.001-u*u)**.72
-            z = 1.624+.0015*s*u + (0 if blink else r*arc*v)
-            return x,-.109+5*x*x-.005*arc*(1-v*v),z
+            z = 1.624+.0018*s*u + (0 if blink else r*arc*(v+.16*(1-v*v)))
+            return x,-.1085+5*x*x-.0032*arc*(1-v*v),z
         if not blink:
             yield 'Eye','White',ribbon(eye)
-            y = -.114+5*center*center
             size = getattr(p,'iris_size',1.)
             pupil = getattr(p,'pupil_size',1.)
-            yield oval('Limbal','Dark',center,y+.0004,1.624,.0084*size,.0019,r*size)
-            yield oval('Iris','Iris',center,y,1.624,.0078*size,.002,r*.94*size)
-            yield oval('Pupil','Dark',center,y-.002,1.624,.0038*size*pupil,.001,r*.51*size*pupil)
-            yield oval('Catchlight','White',center-.002,y-.003,1.627,.0014,.0008,.0014)
-            yield oval('Catchlight','White',center+.002,y-.003,1.622,.00058,.0004,.00058)
+            def disc(label,mat,radius,front,dx=0,dz=0):
+                def patch(u,v):
+                    x = center+dx+radius*u
+                    h = radius*v*(1.0001-u*u)**.5
+                    return x,-.1117+5*x*x-front+16*((x-center)**2+(h+dz)**2),1.624+h+dz
+                return label,mat,ribbon(patch,32,14)
+            yield disc('Limbal','Dark',.0069*size,.0008)
+            yield disc('Iris','Iris',.00625*size,.001)
+            yield disc('Pupil','Dark',.0031*size*pupil,.0012)
+            yield disc('Catchlight','White',.00125,.0015,-.002,.0024)
+            yield disc('Catchlight','White',.0005,.0015,.002,-.0015)
+            for sign in (-1,1):
+                def fold(u,v):
+                    x,y,z = eye(u,sign)
+                    t = (1+v)*.5
+                    arc = (1.001-u*u)**.6
+                    return (x+.003*u*t,y-.0005+(.008*t**2-.0011*sin(pi*t))*arc,
+                            z+sign*t*(.002+(.006 if sign>0 else .004)*arc))
+                yield 'Lid','Skin',ribbon(fold,32,8)
         def lid(u,v):
             x,y,z = eye(u,1)
-            return x,y-.001,z+.0013*v*(1.01-u*u)**.4
+            return x,y-.0016,z+.0012*v*(1.01-u*u)**.4
         if blink or 'Lashes' in items:
             yield 'Lashes','Dark' if blink else 'Lashes',ribbon(lid,24,2)
         if 'Brows' in items:
             def brow(u,v):
                 x = center+.025*u
-                z = 1.645+.006*p.brow+.005*(1-(u-.18*s)**2)
-                return x,-.115+5*x*x,z+.0035*v*(1.01-u*u)**.5
+                z = 1.642+.006*p.brow+.006*(1-(u-.18*s)**2)
+                return x,-.114+5*x*x+.001*v*v,z+.0029*v*(1.01-u*u)**.58*(1-.42*s*u)
             yield 'Brows','Brows',ribbon(brow,24,2)
 
 
@@ -346,7 +374,23 @@ def puff(center, radii, count, texture, phase):
 
 def hair_detail(p, name, volume, texture):
     count = max(32,p.detail*4)
-    if name=='Afro':
+    if name=='Crop':
+        # Tapered swept locks on an ellipsoidal scalp, with fine longitudinal fluting.
+        for i in range(84):
+            angle = 2*pi*i/84
+            front = max(0,-sin(angle))
+            def lock(u,v):
+                t = (u+1)/2
+                a = angle-(.034+.035*min(1,t*10))*v+.93*t+.19*sin(pi*t)+.012*sin(8*t+i*2.42)
+                edge = 1.94+.20*sin(angle)-.175*front**4+.05*sin(i*2.31)+.1*cos(angle*4)+.05*cos(angle*7)
+                polar = edge*(1-t)+.06*t
+                flute = .0009*texture*cos(v*14+i)
+                lift = (.004+.007*volume+.004*sin(i*1.75)+.009*front)*sin(pi*t)**.62
+                radius = .104+lift+(.0014+flute)*(1-v*v)-.0015*v*v-.009*max(0,1-t*10)**2
+                return (radius*cos(a)*sin(polar),.004+1.11*radius*sin(a)*sin(polar),
+                        1.677+1.07*radius*cos(polar)+.007*front*sin(pi*t))
+            yield ribbon(lock,32,10)
+    elif name=='Afro':
         # Keep the lower front edge above the brows as volume increases.
         a = .123+.046*volume
         b = .136+.042*volume
@@ -412,7 +456,7 @@ def geometry(p, items, reference=False, neutral=False):
             yield name,'Skin',surface(rows,True,p.detail)
     def shell(name,part,sl,pad,depth=0):
         rows = [(x,y,z,a+pad,b+pad+depth,k) for x,y,z,a,b,k in parts[part][sl]]
-        return name,name,surface(rows,False,p.detail)
+        return name,name,surface(rows,False,max(40,p.detail))
     for name in sorted(items):
         pad = p.ease
         if name in collection.STYLES:
@@ -481,8 +525,14 @@ def geometry(p, items, reference=False, neutral=False):
                             for dz,extra in [(.023,.01),(.026,.014),(.064,.014),(.07,.021)]]
                     sleeve = [(x,y,z,a-pad,b-pad,k) for x,y,z,a,b,k in cuff] + sleeve
                 x,y,z,a,b,k = sleeve[-1]
-                parts['Sleeve'] = sleeve + [(x,y,z+.007,a*.66,b*.66,k),
-                                            (x,y,z+.011,-pad+.002,-pad+.002,k)]
+                # Round the cap into the torso and tuck the inner end into the yoke.
+                sign = 1 if side=='.L' else -1
+                sleeve = sleeve[:-1]
+                parts['Sleeve'] = sleeve + [
+                    (x+sign*dx,y,z+dz,(a+pad)*r-pad,(b+pad)*r-pad,k)
+                    for dx,dz,r in [(.007,-.014,1.66),(.003,-.005,1.45),
+                                    (-.003,.001,1.21),(-.011,.005,.92),
+                                    (-.021,.008,.58),(-.032,.009,.12)]]
                 yield shell(name,'Sleeve',slice(None),pad)
         if name in ('Trousers','Shorts','Shoes','Boots'):
             for side in ('.L','.R'):
@@ -555,8 +605,11 @@ def geometry(p, items, reference=False, neutral=False):
             for i,(x,y,z) in enumerate(verts):
                 scale = 1 + (volume-.5)*.12*max(0,min(1,(z-1.65)/.08))
                 verts[i] = (x*scale,y*scale,1.65+(z-1.65)*scale)
+            if name=='Crop':
+                for j,(x,y,z) in enumerate(verts):
+                    verts[j] = (.99*x,.99*y,1.675+.95*(z-1.675)+.004*max(0,1-(z-1.668)/.02)*max(0,-y/.11))
             yield name,name,cap
-            yield oval(name,name,0,.064,1.65,.087,.064,.13 if name=='Bob' else .09)
+            yield oval(name,name,0,.063,1.65,.087,.055,.13 if name=='Bob' else .09)
             if name=='Bun':
                 r = .044+.04*volume
                 yield oval(name,name,0,.107,1.741,r,r+.004,r)

@@ -89,3 +89,9 @@ Run foot_test.py the same way. Both sides passed all four foot moves with skin a
 ## 0.17.0
 
 On Blender 4.3.2 Linux, `blender -b --factory-startup --python-exit-code 1 -P collection_test.py` passed for eight new garment records, category membership, refreshing an older wardrobe, thumbnail registration, saved fabric settings, high-poly characters in five outfits, UV layers, mesh validity, armature targets and normalized weights. The five Cycles previews were inspected together. Surface checks reported intersecting faces in every outfit on the test shapes. Check the final pose and adjust clearance or the source geometry as needed. No guarantee of collision-free animation. Interactive macOS 4.5.16 remains unverified.
+
+## 0.18.0
+
+Blender 4.3.2 Linux measured 9,774, 39,536 and 158,144 skin faces at the default segment count. density_test.py passed for weights, UVs and exported geometry. Native pose, sculpt-copy and clearance tests passed. The revised sleeve shape made a 9 mm trial preferable in the undersized shirt example. The clearance test now explicitly sets 35 mm when testing the upper limit. The preview generator stages the complete thumbnail module before replacing it, so concurrent imports cannot read a partial file.
+
+Run studio_demo.py in a fresh background session to generate, save, reopen and render a 57-bone example. The portrait was inspected against the prior version with the same view. Close-up visual quality is subjective. Recheck custom skin maps and layered clothing. macOS Blender 4.5.16 and interactive sidebar use are unverified for this version.

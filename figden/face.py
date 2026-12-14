@@ -48,7 +48,7 @@ def add_keys(obj, regions, scale, p):
             if label in EYES:
                 blink = 'Blink.L' if side==1 else 'Blink.R'
                 if label=='Lashes':
-                    move(blink,i,z=-(.009*(1+.24*p.eyes))*(1.001-((i-start)//3/12-1)**2)**.72)
+                    move(blink,i,z=-(.0071*(1+.24*p.eyes))*(1.001-((i-start)//3/12-1)**2)**.72)
                 else:
                     move(blink,i,y=.022,z=1.624-z)
                 if label in ('Iris','Limbal','Pupil','Catchlight'):

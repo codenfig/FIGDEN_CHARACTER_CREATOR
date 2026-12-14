@@ -27,6 +27,9 @@ act('Update')
 act('Check fit')
 print(p.fit_report)
 assert shirt_pairs()<before
+# Exercise the limit explicitly regardless of the first trial's best offset.
+p.items['Shirt'].clearance=.035
+act('Update')
 act('Suggest gap')
 assert 'No better gap' in p.fit_report or 'No adjustment' in p.fit_report
 p.stance='Wave'

@@ -32,7 +32,7 @@ def material(name, rgb, p, fabric='Default', texture=.6):
         shader.inputs['Coat Roughness'].default_value = .12
     if name in STYLES:
         shader.inputs['Anisotropic'].default_value = .35
-        shader.inputs['Roughness'].default_value = .38+.31*texture
+        shader.inputs['Roughness'].default_value = .33+.26*texture
         shader.inputs['Sheen Weight'].default_value = .19
         strand = tree.nodes.new('ShaderNodeTexNoise')
         strand.location = (-700,80)
@@ -40,7 +40,7 @@ def material(name, rgb, p, fabric='Default', texture=.6):
         strand.inputs['Detail'].default_value = 4
         bump = tree.nodes.new('ShaderNodeBump')
         bump.location = (-400,80)
-        bump.inputs['Strength'].default_value = .75*texture
+        bump.inputs['Strength'].default_value = .24*texture
         bump.inputs['Distance'].default_value = .002
         tree.links.new(strand.outputs['Fac'],bump.inputs['Height'])
         tree.links.new(bump.outputs['Normal'],shader.inputs['Normal'])

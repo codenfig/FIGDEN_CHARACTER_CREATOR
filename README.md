@@ -1,12 +1,12 @@
 # FIGDEN Character Studio
 
-A procedural, stylized human builder for Blender. Version 0.17.0 is an experimental release. All geometry is generated locally. No external models, MPFB installation or downloads are required.
+A procedural, stylized human builder for Blender. Version 0.18.0 is an experimental release. All geometry is generated locally. No external models, MPFB installation or downloads are required.
 
 ## Installation
 
 Running `python3 package.py` verifies and replaces the current installer, then removes older versioned FIGDEN installer ZIPs in the repository root. Move any old releases you want to archive outside that directory before building.
 
-1. Download figden_character_studio_v0.17.0.zip or run `python package.py` from the extracted repository. The GitHub source archive itself is not the installer.
+1. Download figden_character_studio_v0.18.0.zip or run `python package.py` from the extracted repository. The GitHub source archive itself is not the installer.
 2. In Blender, open Edit → Preferences → Add-ons → menu → Install from Disk. Select the installer ZIP and enable FIGDEN Character Studio. It uses Blender's legacy add-on layout.
 3. In Object Mode, press N in the 3D Viewport and choose FIGDEN. New character creates a rig at the 3D cursor. Frame the selection with keypad period. Use Material Preview to see shading.
 
@@ -190,9 +190,9 @@ Matching operates on the current frame of the original rig. Extreme twists, nonu
 
 | Body mesh | Default skin faces | Use |
 | --- | ---: | --- |
-| Standard | 7,790 | Fast modeling and animation tests |
-| Medium | 31,600 | General posing |
-| High | 126,400 | Close shots and detailed sculpting |
+| Standard | 9,774 | Fast modeling and animation tests |
+| Medium | 39,536 | General posing |
+| High | 158,144 | Close shots and detailed sculpting |
 
 Counts use 16 ring segments. High bakes two Catmull-Clark subdivision levels into the body before armature deformation. Edit Mode and exports contain the dense mesh. The modal preview uses the lighter base geometry. Separate facial animation meshes, clothes and hair keep their own resolution. Subdivision smooths the existing forms and does not add anatomical features. Recheck clothing at seams and joints after changing density. Dense meshes take more memory and make fitting, rig generation and export slower.
 
@@ -215,3 +215,11 @@ Open Clothing. If an older scene shows **Refresh wardrobe**, use it to add missi
 Cargo cuffs tuck into Boots automatically. Edit lets you change the color, fabric, size, offset and clearance for each piece. Inspect shoulders, waist, cuffs and footwear in your intended poses with Check outfit intersections. The long skirt and lower coat follow the pelvis and can intersect the legs during strides. The scarf follows the chest. These are weighted mesh garments without cloth dynamics.
 
 Render the five looks in order with `blender -b --factory-startup --python-exit-code 1 -P collection_demo.py` from the repository root. Use a fresh background session because the script clears its scene.
+
+## Version 0.18.0 • Portrait detail
+
+The head now uses a curved profile through the chin, jaw and cranium. The face adds shaped upper and lower lids, curved irises and pupils, inset ear folds, tapered brows and a contoured lip seam. The Crop style uses 84 swept hair locks. Basic shirt, jacket and hoodie sleeves have rounded shoulder caps. Choose Character → Body mesh → High, then create a character. Use Material Preview or Rendered mode to see the shading.
+
+To reproduce the studio portrait, run `blender -b --factory-startup --python-exit-code 1 -P studio_demo.py` from the repository root in a fresh process. This demo clears the starting scene and writes FIGDEN_Studio_Character.blend and FIGDEN_Portrait.png in the working directory. Back up previous demo files first. The saved scene opens in portrait camera view. Press Numpad 0 to leave the camera and Shift Alt Z to toggle overlays if needed.
+
+Existing .blend characters retain their old geometry until rebuilt. Save a separate copy first, especially if you have custom textures, animation or hand-edited geometry. Create a new character from your saved settings to compare. Regenerate the UV guide and check any painted skin textures because the eyelids and ear patches change the UV layout. The face uses separate overlapping surfaces. Check close shots at extreme gaze, mouth and blink settings. Hair is stylized mesh geometry.
