@@ -17,3 +17,7 @@ The installer was also installed into an isolated scripts directory with install
 ## 0.2.0 regression coverage
 
 Generated the control rig and automatically bound 19 parts. Verified deform bone targets, unit weight sums, and armature modifiers. Moving hand_ik.R changed skin, shirt, jacket and custom garment vertex positions while leaving shoes stationary. Parsed the resulting GLB and confirmed 19 skinned mesh nodes. Rebuilt the original and checked the animation copy retained its rig assignments. The other three export formats were tested on the original rig only. Animation playback in external engines was not tested.
+
+## 0.2.1 branding
+
+The installation test checks that the enabled add-on and sidebar panel both display FIGDEN Character Studio. The package stays figden for compatibility.

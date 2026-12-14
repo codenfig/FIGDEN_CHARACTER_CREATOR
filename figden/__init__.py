@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 bl_info = {
-    "name": "FIGDEN Character Creator", "author": "FIGDEN contributors",
-    "version": (0, 2, 0), "blender": (4, 2, 0),
+    "name": "FIGDEN Character Studio", "author": "FIGDEN contributors",
+    "version": (0, 2, 1), "blender": (4, 2, 0),
     "location": "View3D > Sidebar > FIGDEN", "category": "Add Mesh"
 }
 import bpy
@@ -223,7 +223,7 @@ def button(layout,action,label=None):
 
 class FIGDEN_PT_panel(bpy.types.Panel):
     bl_idname = 'FIGDEN_PT_panel'
-    bl_label = 'Character Creator'
+    bl_label = 'FIGDEN Character Studio'
     bl_space_type = 'VIEW_3D'
     bl_region_type = 'UI'
     bl_category = 'FIGDEN'

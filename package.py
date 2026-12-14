@@ -1,7 +1,7 @@
 """Run with Python 3 from the repository root."""
 from pathlib import Path
 from zipfile import ZipFile, ZIP_DEFLATED
-with ZipFile('FIGDEN-0.2.0.zip','w',ZIP_DEFLATED) as archive:
+with ZipFile('figden_character_studio_v0.2.1.zip','w',ZIP_DEFLATED) as archive:
     for path in sorted(Path('figden').glob('*.py')):
         archive.write(path)
     for name in ('LICENSE','README.md','TESTING.md','ASSETS.md'):

@@ -1,11 +1,11 @@
-# FIGDEN Character Creator
+# FIGDEN Character Studio
 
-A procedural, stylized human builder for Blender. Version 0.2.0 is an experimental release. All geometry is generated locally. No external models, MPFB installation or downloads are required.
+A procedural, stylized human builder for Blender. Version 0.2.1 is an experimental release. All geometry is generated locally. No external models, MPFB installation or downloads are required.
 
 ## Installation
 
-1. Download FIGDEN-0.2.0.zip or run `python package.py` from the extracted repository. The GitHub source archive itself is not the installer.
-2. In Blender, open Edit → Preferences → Add-ons → menu → Install from Disk. Select the installer ZIP and enable FIGDEN Character Creator. It uses Blender's legacy add-on layout.
+1. Download figden_character_studio_v0.2.1.zip or run `python package.py` from the extracted repository. The GitHub source archive itself is not the installer.
+2. In Blender, open Edit → Preferences → Add-ons → menu → Install from Disk. Select the installer ZIP and enable FIGDEN Character Studio. It uses Blender's legacy add-on layout.
 3. In Object Mode, press N in the 3D Viewport and choose FIGDEN. New character creates a rig at the 3D cursor. Frame the selection with keypad period. Use Material Preview to see shading.
 
 ## Editing
