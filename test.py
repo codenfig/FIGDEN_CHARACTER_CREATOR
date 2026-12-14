@@ -28,7 +28,7 @@ p.form='Male'
 p.height=2
 p.expression='Smile'
 act('Update')
-assert len(rig.children)==29
+assert len(rig.children)==29+len(figden.collection.STYLES)
 for ob in rig.children:
     assert not ob.data.validate()
     coords_uv=assert_uv(ob)
@@ -61,7 +61,7 @@ bpy.ops.preferences.addon_enable(module='rigify')
 act('Animate')
 control = bpy.context.object
 parts = {o['figden_animation_part']:o for o in control.children if o.get('figden_animation_part')}
-assert len(parts)==29
+assert len(parts)==29+len(figden.collection.STYLES)
 for ob in parts.values():
     assert all(control.data.bones[g.name].use_deform for g in ob.vertex_groups)
     assert all(abs(sum(g.weight for g in v.groups)-1)<.0001 for v in ob.data.vertices)
@@ -103,7 +103,7 @@ for k, points in before.items():
     delta=max((v-w).length for v,w in zip(points,coords(parts[k])))
     print(k,delta)
     assert delta<.001 if k=='Shoes' else delta>.005
-assert len(rig.children)==29
+assert len(rig.children)==29+len(figden.collection.STYLES)
 with tempfile.TemporaryDirectory() as d:
     import struct,json
     p.format="GLB"
@@ -112,9 +112,9 @@ with tempfile.TemporaryDirectory() as d:
         stream.seek(12)
         size,kind=struct.unpack("<I4s",stream.read(8))
         data=json.loads(stream.read(size))
-        assert len(data["meshes"])==29 and data["skins"]
+        assert len(data["meshes"])==29+len(figden.collection.STYLES) and data["skins"]
         assert all("TEXCOORD_0" in prim["attributes"] for mesh in data["meshes"] for prim in mesh["primitives"])
-        assert sum("skin" in n for n in data["nodes"])==29
+        assert sum("skin" in n for n in data["nodes"])==29+len(figden.collection.STYLES)
         names={data["nodes"][i]["name"] for skin in data["skins"] for i in skin["joints"]}
         assert sum(n.startswith("DEF-finger_") for n in names)==28
 figden.select(bpy.context,rig)
@@ -148,7 +148,7 @@ assert counts()==baseline and rig['preset']==original
 assert set(rig.children)==original_parts and all(not o.hide_get() for o in original_parts)
 assert bpy.ops.figden.preview(height=1.6,jaw=.7,expression='Smile')=={'FINISHED'}
 assert abs(json.loads(rig['preset'])['height']-1.6)<.001
-assert other['preset']==other_preset and len(rig.children)==29
+assert other['preset']==other_preset and len(rig.children)==29+len(figden.collection.STYLES)
 legacy = json.loads(figden.dump(p))
 del legacy["iris"],legacy["variation"]
 from figden.model import geometry

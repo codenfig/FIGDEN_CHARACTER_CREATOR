@@ -42,3 +42,7 @@ Adjust Layer clearance to move the garment along its mesh normals by up to 35 mm
 ## Checking a fitted asset
 
 Use consistent outward normals. Check the garment in rest and bent poses. Suggest layer clearance samples increases of 1, 2, 4, 6, 9, 13, 18, 25 and 35 mm, stopping at the 35 mm total limit or zero intersecting face pairs. Trials use current normals, so rebuilding from a previously offset garment may differ. Dense meshes can slow these tests. Adjust the source mesh and rebind if offsets distort the silhouette.
+
+## Bundled clothing profiles
+
+The eight 0.17.0 garments are original procedural designs. In figden/collection.py, STYLES supplies each fabric and linear RGB color, LOOKS groups garments into outfits and FILTERS controls category visibility. Add new names at the end to preserve saved enum indices. The garments generator receives the current anatomical profiles and worn items. It yields ring meshes with per-vertex bone assignments. Keep the winding and ring order used by model.surface so UV charts can be generated. Rebuild thumbnails with `python3 previews.py` using Pillow and run collection_test.py in Blender.

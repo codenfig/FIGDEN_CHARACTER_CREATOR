@@ -1,12 +1,12 @@
 # FIGDEN Character Studio
 
-A procedural, stylized human builder for Blender. Version 0.16.0 is an experimental release. All geometry is generated locally. No external models, MPFB installation or downloads are required.
+A procedural, stylized human builder for Blender. Version 0.17.0 is an experimental release. All geometry is generated locally. No external models, MPFB installation or downloads are required.
 
 ## Installation
 
 Running `python3 package.py` verifies and replaces the current installer, then removes older versioned FIGDEN installer ZIPs in the repository root. Move any old releases you want to archive outside that directory before building.
 
-1. Download figden_character_studio_v0.16.0.zip or run `python package.py` from the extracted repository. The GitHub source archive itself is not the installer.
+1. Download figden_character_studio_v0.17.0.zip or run `python package.py` from the extracted repository. The GitHub source archive itself is not the installer.
 2. In Blender, open Edit → Preferences → Add-ons → menu → Install from Disk. Select the installer ZIP and enable FIGDEN Character Studio. It uses Blender's legacy add-on layout.
 3. In Object Mode, press N in the 3D Viewport and choose FIGDEN. New character creates a rig at the 3D cursor. Frame the selection with keypad period. Use Material Preview to see shading.
 
@@ -199,3 +199,19 @@ Counts use 16 ring segments. High bakes two Catmull-Clark subdivision levels int
 ### Native foot controls
 
 Choose Rigging → Pose full rig → Foot posing. Pick a side, move and step angle. **Apply angle to current pose** adds the angle each time and engages leg IK. Heel lift pivots at the ball of the foot with the toes held in place. Toe lift rocks back on the heel. Toe pivot turns about the toe tip. Bank rolls across a side of the sole, mirrored for the right foot. These are geometric pivots without floor or shoe collision detection. If the leg cannot reach the new position, the previous pose is restored. Use **Key body and IK** to record the result.
+
+## Version 0.17.0 • Eight new garments
+
+Open Clothing. If an older scene shows **Refresh wardrobe**, use it to add missing items without resetting existing settings. Choose an outfit, click **Select outfit**, then **Update selected** on the original character or **New character**. To mix pieces, filter by Tops, Outerwear, Bottoms, Dresses and skirts or Footwear and toggle individual thumbnails. The scarf is under Outerwear. All and Clothing also show the custom slots.
+
+| Outfit | Pieces |
+| --- | --- |
+| Autumn | Turtleneck, Flared Jeans, Shoes |
+| Expedition | Puffer Vest, Shirt, Cargo Pants, Boots |
+| Promenade | Trench Coat, Scarf, Trousers, Boots |
+| Garden | Tunic, Flared Jeans, Shoes |
+| Gallery | Turtleneck, Maxi Skirt, Shoes |
+
+Cargo cuffs tuck into Boots automatically. Edit lets you change the color, fabric, size, offset and clearance for each piece. Inspect shoulders, waist, cuffs and footwear in your intended poses with Check outfit intersections. The long skirt and lower coat follow the pelvis and can intersect the legs during strides. The scarf follows the chest. These are weighted mesh garments without cloth dynamics.
+
+Render the five looks in order with `blender -b --factory-startup --python-exit-code 1 -P collection_demo.py` from the repository root. Use a fresh background session because the script clears its scene.

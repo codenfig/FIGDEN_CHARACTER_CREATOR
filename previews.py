@@ -3,7 +3,7 @@ from PIL import Image, ImageDraw
 from types import SimpleNamespace
 import sys, math, base64, zlib
 sys.path.insert(0,'figden')
-from model import geometry, ASSETS
+from model import geometry, ASSETS, collection
 p=SimpleNamespace(form='Female',weight=0,muscle=0,hips=0,shoulders=0,legs=0,detail=16,
                   ease=0,eyes=0,nose=0,jaw=0,spacing=0,expression='Neutral',mouth=0,brow=0)
 colors={'Skin':(175,104,70),'Shirt':(40,159,150),'Trousers':(41,70,110),'Shoes':(46,37,35),
@@ -18,6 +18,8 @@ def render(keys,size,angle=0):
             depth=sum(y*math.cos(angle)+x*math.sin(angle) for x,y,z in points)/len(face)
             bright=.65+.35*abs(math.sin((face[0]%16+.5)*math.pi/8+angle))
             rgb=(125,214,199) if len(keys)==1 else colors.get(k,(46,29,29))
+            if k in collection.STYLES:
+                rgb=tuple(int(255*c**.45) for c in collection.STYLES[k][1])
             polys.append((depth,poly,tuple(int(c*bright) for c in rgb)))
     im=Image.new('RGBA',size,(30,39,52,255))
     d=ImageDraw.Draw(im)

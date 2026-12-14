@@ -85,3 +85,7 @@ On Blender 4.3.2 Linux, run `blender -b --factory-startup --python-exit-code 1 -
 Use Blender 4.3.2 Linux with `blender -b --factory-startup --python-exit-code 1 -P density_test.py`. At 16 segments the three skin meshes measured 7,790, 31,600 and 126,400 polygons. The high mesh had 126,454 vertices. Tests passed for UV presence, mesh validity, normalized native weights, 1,728 garment anchors, legacy density fallback, restoration of Simplify settings and exported glTF skin indices and weights.
 
 Run foot_test.py the same way. Both sides passed all four foot moves with skin and shoe deformation, independent opposite feet, toe position checks, rollback of an unreachable ankle and keyed shoe playback at frames 1 and 12. These checks do not evaluate floor contact, GUI usability or visual realism. macOS 4.5.16 and Blender 4.2 remain unverified for this version.
+
+## 0.17.0
+
+On Blender 4.3.2 Linux, `blender -b --factory-startup --python-exit-code 1 -P collection_test.py` passed for eight new garment records, category membership, refreshing an older wardrobe, thumbnail registration, saved fabric settings, high-poly characters in five outfits, UV layers, mesh validity, armature targets and normalized weights. The five Cycles previews were inspected together. Surface checks reported intersecting faces in every outfit on the test shapes. Check the final pose and adjust clearance or the source geometry as needed. No guarantee of collision-free animation. Interactive macOS 4.5.16 remains unverified.

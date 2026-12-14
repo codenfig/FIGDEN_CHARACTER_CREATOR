@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 bl_info = {
     "name": "FIGDEN Character Studio", "author": "FIGDEN contributors",
-    "version": (0, 16, 0), "blender": (4, 2, 0),
+    "version": (0, 17, 0), "blender": (4, 2, 0),
     "location": "View3D > Sidebar > FIGDEN", "category": "Add Mesh"
 }
 import bpy
@@ -9,7 +9,7 @@ import bpy.utils.previews
 import json
 import base64
 import zlib
-from . import garment, thumbs, uv, face, sculpt, catalog, fitcheck, controls, foot
+from . import garment, thumbs, uv, face, sculpt, catalog, fitcheck, controls, foot, collection
 import random
 from pathlib import Path
 from bpy.props import (StringProperty, BoolProperty, FloatProperty, FloatVectorProperty,
@@ -69,7 +69,7 @@ class FigSettings(bpy.types.PropertyGroup):
     items: CollectionProperty(type=FigItem)
     outfit: choices(list(OUTFITS))
     query: StringProperty(name='Search')
-    category: choices(['All','Clothing','Accessories'])
+    category: choices(['All','Clothing','Accessories']+list(collection.FILTERS))
     fit_report: StringProperty(options={"SKIP_SAVE"})
     selected: choices(['Shirt']+[s for s in ASSETS if s!='Shirt'])
     custom: StringProperty()
@@ -109,6 +109,9 @@ def init(p):
         item = p.items.add()
         item.name = key
         item.worn = key in DEFAULT
+        if key in collection.STYLES:
+            item.fabric,item.color = collection.STYLES[key]
+            continue
         item.fabric = {'Hoodie':'Cotton','Shorts':'Denim','Skirt':'Satin','Boots':'Leather'}.get(key,'Default')
         item.color = {'Hoodie':(.48,.127,.035),'Shorts':(.046,.115,.22),
                       'Skirt':(.16,.035,.105),'Boots':(.088,.028,.012),'Shirt':(.024,.32,.29),'Dress':(.49,.046,.092),
@@ -256,6 +259,8 @@ class FIGDEN_OT_action(bpy.types.Operator):
                 lines = (fitcheck.check(context,rig) if a=='Check fit' else
                          fitcheck.suggest(context,rig,p,before))
                 p.fit_report = '\n'.join([f'{rig.name} · frame {context.scene.frame_current}']+lines)
+                return {'FINISHED'}
+            if a=='Refresh wardrobe':
                 return {'FINISHED'}
             if a=='Scan':
                 skipped = catalog.scan(p,icons)
@@ -513,8 +518,8 @@ class FIGDEN_PT_panel(bpy.types.Panel):
                     button(ui,'Clear image','Use procedural color')
                 button(ui,'Skin UV','Export skin UV guide')
         elif tab in ('Clothing','Hair'):
-            if not p.items:
-                button(ui,'Reset','Initialize wardrobe')
+            if any(key not in p.items for key in ASSETS):
+                button(ui,'Refresh wardrobe','Refresh wardrobe')
                 return
             if tab=='Clothing':
                 box = ui.box()
@@ -538,7 +543,7 @@ class FIGDEN_PT_panel(bpy.types.Panel):
                 cat = ASSETS[item.name]
                 if (cat=='Hair') != (tab=='Hair') or p.query.lower() not in item.name.lower():
                     continue
-                if tab=='Clothing' and p.category not in ('All',cat):
+                if tab=='Clothing' and not collection.visible(item.name,p.category,cat):
                     continue
                 box = grid.box()
                 if item.name in icons:

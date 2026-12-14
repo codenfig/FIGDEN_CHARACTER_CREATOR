@@ -1,6 +1,11 @@
 """Profiles in metres. Front faces negative Y. Each row carries a bone binding."""
 from math import sin, cos, pi, exp
 
+if __package__:
+    from . import collection
+else:
+    import collection
+
 ASSETS = {
     'Custom':'Clothing', 'Shirt':'Clothing', 'Trousers':'Clothing', 'Dress':'Clothing',
     'Jacket':'Clothing', 'Shoes':'Clothing', 'Glasses':'Accessories',
@@ -12,6 +17,7 @@ ASSETS = {
 SLOTS = ('Custom','Custom 2','Custom 3','Custom 4')
 # Append the extra slots so old enum indices still reference the same items.
 ASSETS.update({key:'Clothing' for key in SLOTS[1:]})
+ASSETS.update(dict.fromkeys(collection.STYLES,'Clothing'))
 OUTFITS = {
     'Everyday': {'Shirt','Trousers','Shoes'},
     'Weekend': {'Hoodie','Shorts','Shoes'},
@@ -19,6 +25,7 @@ OUTFITS = {
     'Trail': {'Jacket','Trousers','Boots'},
     'Evening': {'Dress','Shoes'},
 }
+OUTFITS.update(collection.LOOKS)
 DEFAULT = {'Shirt','Trousers','Shoes','Crop','Brows','Lashes'}
 
 
@@ -408,6 +415,10 @@ def geometry(p, items, reference=False, neutral=False):
         return name,name,surface(rows,False,p.detail)
     for name in sorted(items):
         pad = p.ease
+        if name in collection.STYLES:
+            for mesh in collection.garments(name,parts,p,surface,items):
+                yield name,name,mesh
+            continue
         if name=='Skirt':
             hip = parts['Torso'][1]
             z,a,b = hip[2],hip[3]+pad+.023,hip[4]+pad+.027
