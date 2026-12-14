@@ -74,5 +74,34 @@ with tempfile.TemporaryDirectory() as d:
 figden.select(bpy.context,rig)
 act("Update")
 assert all(ob.modifiers[0].object==control for ob in parts.values())
+# Exercise temporary geometry and cancellation with an unrelated character present.
+act('Reset')
+act('Create')
+other = bpy.context.object
+other_preset = other['preset']
+figden.select(bpy.context,rig)
+original = rig['preset']
+original_parts = set(rig.children)
+counts = lambda: (len(bpy.data.objects),len(bpy.data.meshes),len(bpy.data.materials))
+baseline = counts()
+selected_part = next(iter(original_parts))
+figden.select(bpy.context,selected_part)
+session = figden.Preview(rig)
+session.draw({'height':1.5,'expression':'Blink'})
+assert 'White' not in session.objects
+shirt = session.objects['Shirt']
+z = max(v.co.z for v in shirt.data.vertices)
+session.draw({'height':2.0,'expression':'Smile','jaw':.6})
+assert 'White' in session.objects
+assert max(v.co.z for v in shirt.data.vertices)>z+.2
+session.draw({'height':1.8,'expression':'Blink'})
+assert 'White' not in session.objects
+session.close()
+assert bpy.context.object==selected_part and selected_part.select_get()
+assert counts()==baseline and rig['preset']==original
+assert set(rig.children)==original_parts and all(not o.hide_get() for o in original_parts)
+assert bpy.ops.figden.preview(height=1.6,jaw=.7,expression='Smile')=={'FINISHED'}
+assert abs(json.loads(rig['preset'])['height']-1.6)<.001
+assert other['preset']==other_preset and len(rig.children)==19
 figden.unregister()
 print('PASS')

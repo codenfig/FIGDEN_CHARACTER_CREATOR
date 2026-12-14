@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 bl_info = {
     "name": "FIGDEN Character Studio", "author": "FIGDEN contributors",
-    "version": (0, 2, 1), "blender": (4, 2, 0),
+    "version": (0, 3, 0), "blender": (4, 2, 0),
     "location": "View3D > Sidebar > FIGDEN", "category": "Add Mesh"
 }
 import bpy
@@ -14,6 +14,7 @@ import random
 from pathlib import Path
 from bpy.props import (StringProperty, BoolProperty, FloatProperty, FloatVectorProperty,
                        EnumProperty, CollectionProperty, PointerProperty, IntProperty)
+from .preview import Preview
 from .model import ASSETS, DEFAULT
 from .build import build, current, pose, metarig, select, rigify_copy
 
@@ -217,6 +218,79 @@ class FIGDEN_OT_action(bpy.types.Operator):
         return {'FINISHED'}
 
 
+LIVE = ['height'] + BODY + FACE + ['expression']
+
+
+class FIGDEN_OT_preview(bpy.types.Operator):
+    bl_idname = 'figden.preview'
+    bl_label = 'Live body and face preview'
+    bl_description = 'Preview the selected character from its saved settings in rest pose'
+    bl_options = {'UNDO'}
+    session = None
+    height: FloatProperty(name='Height', min=1.35, max=2.25, default=1.75, unit='LENGTH')
+    expression: choices(['Neutral','Smile','Frown','Blink'])
+
+    @classmethod
+    def poll(cls, context):
+        return context.mode == 'OBJECT' and current(context) is not None
+
+    def values(self):
+        return {name: getattr(self, name) for name in LIVE}
+
+    def invoke(self, context, event):
+        try:
+            self.session = Preview(current(context))
+            for name in LIVE:
+                setattr(self, name, self.session.original[name])
+            self.session.draw(self.values())
+            return context.window_manager.invoke_props_dialog(self, width=390)
+        except Exception as exc:
+            self.cancel(context)
+            self.report({'ERROR'}, str(exc))
+            return {'CANCELLED'}
+
+    def check(self, context):
+        if self.session:
+            self.session.draw(self.values())
+            context.area.tag_redraw()
+        return True
+
+    def draw(self, context):
+        ui = self.layout
+        ui.label(text='Rest pose • OK rebuilds the selected character')
+        ui.prop(self, 'height', slider=True)
+        for title, controls in [('Body', BODY), ('Face', FACE)]:
+            box = ui.box()
+            box.label(text=title)
+            for key in controls:
+                box.prop(self, key, slider=True)
+        ui.prop(self, 'expression', expand=True)
+
+    def cancel(self, context):
+        if self.session:
+            self.session.close()
+            self.session = None
+
+    def execute(self, context):
+        p = context.scene.figden
+        init(p)
+        before = dump(p)
+        try:
+            session = self.session or Preview(current(context))
+            self.cancel(context)
+            restore(p, session.values(self.values()))
+            build(context, p, session.rig, dump(p))
+        except Exception as exc:
+            restore(p, json.loads(before))
+            self.report({'ERROR'}, str(exc))
+            return {'CANCELLED'}
+        return {'FINISHED'}
+
+
+for key in BODY + FACE:
+    FIGDEN_OT_preview.__annotations__[key] = FloatProperty(name=key.title(), min=-1, max=1)
+
+
 def button(layout,action,label=None):
     layout.operator('figden.action',text=label or action).action = action
 
@@ -238,6 +312,7 @@ class FIGDEN_PT_panel(bpy.types.Panel):
         button(row,'Create','New character')
         button(row,'Update','Update selected')
         button(ui,'Read character','Read selected settings')
+        ui.operator('figden.preview', icon='HIDE_OFF')
         grid = ui.grid_flow(columns=2,align=True)
         for tab in TABS:
             grid.prop_enum(p,'tab',tab)
@@ -291,7 +366,7 @@ class FIGDEN_PT_panel(bpy.types.Panel):
             button(ui,'Export','Export selected character')
 
 
-classes = (FigItem,FigSettings,FIGDEN_OT_action,FIGDEN_PT_panel)
+classes = (FigItem,FigSettings,FIGDEN_OT_action,FIGDEN_OT_preview,FIGDEN_PT_panel)
 
 
 def register():

@@ -21,3 +21,11 @@ Generated the control rig and automatically bound 19 parts. Verified deform bone
 ## 0.2.1 branding
 
 The installation test checks that the enabled add-on and sidebar panel both display FIGDEN Character Studio. The package stays figden for compatibility.
+
+## 0.3.0 live preview
+
+Blender 4.3.2 Linux background tests exercise rest-pose mesh refresh with a custom garment, changing height and switching expressions, cleanup, selection restoration, applying edits to one of two characters and isolated installation. Run the separate undo snapshot check with:
+
+    blender -b --factory-startup --python-exit-code 1 -P undo_test.py
+
+Background tests call the preview methods and execute the operator directly. They do not exercise mouse dragging, dialog placement, keyboard cancellation or automatic UI undo grouping. Check these interactively on macOS. The reported macOS Blender 4.5.16 LTS pass covered 0.2.0 only.

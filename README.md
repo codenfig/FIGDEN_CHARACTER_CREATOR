@@ -1,14 +1,20 @@
 # FIGDEN Character Studio
 
-A procedural, stylized human builder for Blender. Version 0.2.1 is an experimental release. All geometry is generated locally. No external models, MPFB installation or downloads are required.
+A procedural, stylized human builder for Blender. Version 0.3.0 is an experimental release. All geometry is generated locally. No external models, MPFB installation or downloads are required.
 
 ## Installation
 
-1. Download figden_character_studio_v0.2.1.zip or run `python package.py` from the extracted repository. The GitHub source archive itself is not the installer.
+1. Download figden_character_studio_v0.3.0.zip or run `python package.py` from the extracted repository. The GitHub source archive itself is not the installer.
 2. In Blender, open Edit → Preferences → Add-ons → menu → Install from Disk. Select the installer ZIP and enable FIGDEN Character Studio. It uses Blender's legacy add-on layout.
 3. In Object Mode, press N in the 3D Viewport and choose FIGDEN. New character creates a rig at the 3D cursor. Frame the selection with keypad period. Use Material Preview to see shading.
 
 ## Editing
+
+### Live body and face preview
+
+Select an original character or one of its meshes in Object Mode. Choose **Live body and face preview** in the FIGDEN sidebar. The dialog starts from the selected rig’s saved settings. Apply pending wardrobe changes first with Update selected. Adjust height, physique, face and expression. Temporary geometry shows the rest pose while editing. Escape cancels. OK rebuilds the original and restores its current pose. Save manual mesh edits separately before confirming. The animation copy remains independent. Large custom garments may slow down preview refresh.
+
+### Sidebar controls
 
 Settings are shared by the scene. When switching characters, select the desired rig or a generated part and click Read selected settings. Change the controls and click Update selected to rebuild. New character creates another independent rig. **Updating replaces generated meshes and their material assignments**. Duplicate or save your scene before manual sculpting, UV work or weight painting. Do not update linked duplicates sharing armature data.
 

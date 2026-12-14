@@ -57,7 +57,7 @@ def remove_part(obj):
             bpy.data.materials.remove(mat)
 
 
-def build(context,p,rig,preset):
+def generate(p):
     active = {item.name:item for item in p.items if item.worn}
     chunks = {}
     scale = p.height/1.775
@@ -72,6 +72,26 @@ def build(context,p,rig,preset):
         if not p.custom:
             raise ValueError('Bind or import a custom garment first')
         chunks['Custom'] = garment.fit(p,json.loads(p.custom))
+    colors = dict(COLORS,Skin=p.skin)
+    for key,(verts,faces,groups) in chunks.items():
+        if key in active:
+            item = active[key]
+            center = sum(map(Vector,verts),Vector())/len(verts)
+            verts = [(Vector(v)-center)*item.size+center+Vector(item.offset) for v in verts]
+            colors[key] = item.color
+        mesh = bpy.data.meshes.new(key)
+        mesh.from_pydata([Vector(v)*scale for v in verts],[],faces)
+        mesh.update()
+        mesh.polygons.foreach_set('use_smooth',[True]*len(faces))
+        mesh.materials.append(material(key,colors[key],p))
+        obj = bpy.data.objects.new('FIGDEN '+key,mesh)
+        obj['figden_part'] = key
+        yield obj, groups
+
+
+def build(context,p,rig,preset):
+    scale = p.height/1.775
+    parts = list(generate(p))
     bones = dict((k,v) for k,v,_ in anatomy(p))['Bones']
     if rig is None:
         rig = bpy.data.objects.new('FIGDEN',bpy.data.armatures.new('FIGDEN'))
@@ -91,22 +111,10 @@ def build(context,p,rig,preset):
                 bone.parent = edits[parent]
     finally:
         bpy.ops.object.mode_set(mode='OBJECT')
-    colors = dict(COLORS,Skin=p.skin)
-    for key,(verts,faces,groups) in chunks.items():
-        if key in active:
-            item = active[key]
-            center = sum(map(Vector,verts),Vector())/len(verts)
-            verts = [(Vector(v)-center)*item.size+center+Vector(item.offset) for v in verts]
-            colors[key] = item.color
-        mesh = bpy.data.meshes.new(key)
-        mesh.from_pydata([Vector(v)*scale for v in verts],[],faces)
-        mesh.update()
-        mesh.polygons.foreach_set('use_smooth',[True]*len(faces))
-        mesh.materials.append(material(key,colors[key],p))
-        obj = bpy.data.objects.new('FIGDEN '+key,mesh)
+    for obj, groups in parts:
+        mesh = obj.data
         rig.users_collection[0].objects.link(obj)
         obj.parent = rig
-        obj['figden_part'] = key
         for name,indices in groups.items():
             for i in indices:
                 for target, weight in joint_weights(name, mesh.vertices[i].co.z, rig):
