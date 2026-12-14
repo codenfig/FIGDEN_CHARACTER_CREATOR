@@ -287,5 +287,66 @@ assert joint.rotation_quaternion.angle<.001
 bpy.context.scene.frame_set(12)
 assert joint.rotation_quaternion.angle>.5
 assert control.pose.bones['DEF-finger_index.01.R'].rotation_quaternion.angle<.001
+# Check morph isolation, tracked values, playback and GLB weight animation.
+def face_parts(arm):
+    return {o.get('figden_part') or o.get('figden_animation_part'):o for o in arm.children if o.type=='MESH'}
+
+original_face=face_parts(rig)
+copy_face=face_parts(control)
+assert original_face['Lip'].data.shape_keys != copy_face['Lip'].data.shape_keys
+for arm in (rig,control):
+    figden.select(bpy.context,arm)
+    meshes=face_parts(arm)
+    p.face_pose='Neutral'
+    act('Face pose')
+    start=coords(meshes['White'])
+    p.face_pose='Custom'
+    p.look_x=p.look_z=0
+    p.blink_left=1
+    act('Face pose')
+    moved=[(v-w).length for v,w in zip(start,coords(meshes['White']))]
+    half=len(moved)//2
+    assert max(moved[:half])<1e-5 and max(moved[half:])>.005
+    p.blink_left=0
+    p.look_x=-.7
+    p.look_z=.4
+    act('Face pose')
+    iris=meshes['Iris'].data.shape_keys.key_blocks
+    assert abs(iris['Look.R'].value-.7)<1e-5 and abs(iris['LookUp'].value-.4)<1e-5
+    for p.face_pose in figden.face.PRESETS:
+        act('Face pose')
+    p.face_pose='Neutral'
+    act('Face pose')
+    assert max((v-w).length for v,w in zip(start,coords(meshes['White'])))<1e-5
+for frame,expression in [(1,'Neutral'),(9,'OH'),(17,'Blink'),(25,'Smile')]:
+    bpy.context.scene.frame_set(frame)
+    p.face_pose=expression
+    act('Key face')
+bpy.context.scene.frame_set(9)
+assert copy_face['Lip'].data.shape_keys.key_blocks['JawOpen'].value>.75
+assert original_face['Lip'].data.shape_keys.key_blocks['JawOpen'].value==0
+bpy.context.scene.frame_set(17)
+assert copy_face['White'].data.shape_keys.key_blocks['Blink.R'].value==1
+bpy.context.scene.frame_set(25)
+assert copy_face['Lip'].data.shape_keys.key_blocks['Smile'].value==1
+with tempfile.TemporaryDirectory() as folder:
+    bpy.context.scene.frame_end=25
+    p.format='GLB'
+    act('Export',folder+'/expression.glb')
+    with open(folder+'/expression.glb','rb') as stream:
+        stream.seek(12)
+        size,kind=struct.unpack('<I4s',stream.read(8))
+        manifest=json.loads(stream.read(size))
+    targets={key for m in manifest['meshes'] for key in m.get('extras',{}).get('targetNames',[])}
+    assert {'JawOpen','Smile','Blink.L','Blink.R','Pucker'}<=targets,targets
+    assert any(c['target']['path']=='weights' for a in manifest['animations'] for c in a['channels'])
+figden.select(bpy.context,rig)
+act('Key face')
+try:
+    figden.build(bpy.context,p,rig,figden.dump(p))
+except ValueError as exc:
+    assert 'animation' in str(exc)
+else:
+    raise AssertionError('Rebuild erased facial animation')
 figden.unregister()
 print('PASS')

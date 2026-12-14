@@ -1,12 +1,12 @@
 # FIGDEN Character Studio
 
-A procedural, stylized human builder for Blender. Version 0.9.0 is an experimental release. All geometry is generated locally. No external models, MPFB installation or downloads are required.
+A procedural, stylized human builder for Blender. Version 0.10.0 is an experimental release. All geometry is generated locally. No external models, MPFB installation or downloads are required.
 
 ## Installation
 
 Running `python3 package.py` verifies and replaces the current installer, then removes older versioned FIGDEN installer ZIPs in the repository root. Move any old releases you want to archive outside that directory before building.
 
-1. Download figden_character_studio_v0.9.0.zip or run `python package.py` from the extracted repository. The GitHub source archive itself is not the installer.
+1. Download figden_character_studio_v0.10.0.zip or run `python package.py` from the extracted repository. The GitHub source archive itself is not the installer.
 2. In Blender, open Edit → Preferences → Add-ons → menu → Install from Disk. Select the installer ZIP and enable FIGDEN Character Studio. It uses Blender's legacy add-on layout.
 3. In Object Mode, press N in the 3D Viewport and choose FIGDEN. New character creates a rig at the 3D cursor. Frame the selection with keypad period. Use Material Preview to see shading.
 
@@ -43,7 +43,7 @@ Use 8–12 segments for lighter meshes. FBX and glTF require Blender's respectiv
 
 ## Scope
 
-The base consists of overlapping mesh parts with simplified anatomy and hands. The torso, neck and head share one surface. Limbs, ears, eyes and lips remain separate. There is no complete full-body sculpt topology, age morphing, cloth simulation, collision solver, facial animation rig or automatic LOD generation. Extreme proportions, overlapping hair, bends and skirt poses may clip or separate. Inspect garments in motion before use. See [asset authoring](ASSETS.md) and [test coverage](TESTING.md).
+The base consists of overlapping mesh parts with simplified anatomy and hands. The torso, neck and head share one surface. Limbs, ears, eyes and lips remain separate. There is no complete full-body sculpt topology, age morphing, cloth simulation, collision solver, skeletal jaw rig or automatic LOD generation. Extreme proportions, overlapping hair, bends and skirt poses may clip or separate. Inspect garments in motion before use. See [asset authoring](ASSETS.md) and [test coverage](TESTING.md).
 
 ## Development
 
@@ -121,3 +121,20 @@ Run `blender -b --factory-startup -P hairstyles.py` from the project root to ren
 Presets reference the Blender image by name. They do not embed image pixels in JSON. In another file load a matching image or clear the field before rebuilding. Use a FIGDEN-specific layout. Unrelated human texture atlases will not align.
 
 Run `blender -b --factory-startup -P skincheck.py` in a fresh process to generate skin.png, skin.svg and a Cycles portrait (skincheck.png). This clears the startup scene and replaces these sample outputs in the current directory.
+
+## Version 0.10.0 • Facial animation
+
+1. Finish modeling and dressing the character. To upgrade a pre-0.10 character, back up your file, read its settings and use Update selected. Generate a fresh Rigify copy if needed.
+2. Select the original rig, a bound copy or a generated mesh in Object Mode. Open FIGDEN → Face → Facial animation. The separate Expression setting above the animation box sets the initial face when building.
+3. At frame 1 choose Neutral and click Apply and key expression. At frame 12 key Blink, then key Neutral at frame 15. Scrub through the timeline. Apply expression alone changes the current pose without inserting keys.
+4. Use Custom to blend left and right blinks, shared gaze, brow lift, mouth opening, smile, frown, pucker and stretch. AA, EE, OH, OO and MBP are approximate mouth poses for manual speech timing. They do not analyze audio.
+5. Save animation in the .blend file. Character JSON saves modeling settings only. Each keyed pose writes every available facial channel and can replace keys at the current frame. Rebuilds are blocked on originals with shape key animation, drivers or NLA tracks. Use New character for a separate model. A new Rigify copy has independent shape keys and does not inherit facial animation curves.
+
+The face uses surface morphs. There is no modeled oral cavity, tongue or teeth. The blink is a stylized eye closure. Brow and eyelash controls depend on those assets being enabled. Extreme combinations can overlap. GLB animation clips can be split by mesh depending on the exporter and playback application.
+
+To recreate the examples, run these commands from the repository root in fresh background processes. Both scripts clear their startup scene and write to the current directory.
+
+    blender -b --factory-startup -P expressions.py
+    blender -b --factory-startup -P face_demo.py
+
+Open FIGDEN_Face_Demo.blend and press Space to play the 96-frame example. The included Blender mesh animation plays without installing the add-on.

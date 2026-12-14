@@ -1,6 +1,6 @@
 import bpy
 import json
-from . import garment, uv
+from . import garment, uv, face
 from mathutils import Vector, Euler
 from .model import anatomy, geometry, ASSETS, STYLES
 
@@ -113,7 +113,8 @@ def remove_part(obj):
             bpy.data.materials.remove(mat)
 
 
-def generate(p):
+def generate(p,animated=False):
+    regions = {}
     active = {item.name:item for item in p.items if item.worn}
     chunks = {}
     islands = {}
@@ -121,10 +122,11 @@ def generate(p):
     if image_name and not bpy.data.images.get(image_name):
         raise ValueError('Load the selected skin image in Blender or clear the image field')
     scale = p.height/1.775
-    for label,key,(verts,faces,groups) in geometry(p,active):
+    for label,key,(verts,faces,groups) in geometry(p,active,neutral=animated):
         islands.setdefault(key,[]).extend(uv.charts(label,verts,faces))
         v,f,g = chunks.setdefault(key,([],[],{}))
         base = len(v)
+        regions.setdefault(key,[]).append((label,base,base+len(verts)))
         v.extend(verts)
         f.extend(tuple(i+base for i in face) for face in faces)
         for bone,ids in groups.items():
@@ -156,12 +158,20 @@ def generate(p):
         mesh.materials.append(material(key,colors[key],p,fabric,texture))
         obj = bpy.data.objects.new('FIGDEN '+key,mesh)
         obj['figden_part'] = key
+        if animated:
+            face.add_keys(obj,regions.get(key,()),scale,p)
         yield obj, groups
 
 
 def build(context,p,rig,preset):
     scale = p.height/1.775
-    parts = list(generate(p))
+    if rig:
+        for child in rig.children:
+            if child.get('figden_part') and child.data.shape_keys:
+                animation = child.data.shape_keys.animation_data
+                if animation and (animation.action or animation.nla_tracks or animation.drivers):
+                    raise ValueError('Rebuilding would erase shape key animation. Use New character instead.')
+    parts = list(generate(p,animated=True))
     bones = dict((k,v) for k,v,_ in anatomy(p))['Bones']
     if rig is None:
         rig = bpy.data.objects.new('FIGDEN',bpy.data.armatures.new('FIGDEN'))
@@ -317,6 +327,8 @@ def rigify_copy(context, source):
         prepared.append((part, bindings))
     for part, bindings in prepared:
         mesh = part.data.copy()
+        if mesh.shape_keys:
+            mesh.shape_keys.animation_data_clear()
         obj = bpy.data.objects.new('Animation ' + part['figden_part'], mesh)
         control.users_collection[0].objects.link(obj)
         obj.parent = control

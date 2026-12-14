@@ -53,3 +53,7 @@ Blender 4.3.2 on Linux. Tests cover six individual scalp choices, generated thum
 ## 0.9.0 UV and image checks
 
 Blender 4.3.2 Linux. The all-assets test checks finite UV coordinates in range and nonzero polygon UV areas on the generated meshes, compares a rebound shirt's UVs with its source, checks TEXCOORD_0 on every Rigify GLB primitive, parses the skin guide SVG and verifies the original rig GLB includes the packed base color image and selected roughness. The separate uv_detail.py script checks native chart corner counts and bounds at 8, 15 and 32 segments. These checks do not measure texel density, artistic distortion, import into external engines or macOS operation.
+
+## 0.10.0 facial animation
+
+Blender 4.3.2, Linux. The suite tests one-sided blinks on both armatures, signed gaze values, return to neutral, independent shape key data, keyed mouth and eye playback, and protection against accidental rebuilds. It parses a Rigify GLB for named morph targets and weight animation channels. The four-second sample was reopened without registering the add-on and evaluated at frames 36 and 56. External engine playback and Blender 4.5 on macOS were not tested for this version.

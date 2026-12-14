@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 bl_info = {
     "name": "FIGDEN Character Studio", "author": "FIGDEN contributors",
-    "version": (0, 9, 0), "blender": (4, 2, 0),
+    "version": (0, 10, 0), "blender": (4, 2, 0),
     "location": "View3D > Sidebar > FIGDEN", "category": "Add Mesh"
 }
 import bpy
@@ -9,7 +9,7 @@ import bpy.utils.previews
 import json
 import base64
 import zlib
-from . import garment, thumbs, uv
+from . import garment, thumbs, uv, face
 import random
 from pathlib import Path
 from bpy.props import (StringProperty, BoolProperty, FloatProperty, FloatVectorProperty,
@@ -65,9 +65,15 @@ class FigSettings(bpy.types.PropertyGroup):
     custom: StringProperty()
     source: PointerProperty(type=bpy.types.Object,name='Garment mesh')
     hand_side: choices(['Both','Left','Right'])
+    face_pose: choices(list(face.PRESETS)+['Custom'])
     gesture: choices(['Rest','Relaxed','Grip','Point','Victory','Custom'])
     stance: choices(['Rest','Wave','T Pose'])
     format: choices(['GLB','glTF','FBX','OBJ'])
+
+
+for channel in face.CHANNELS:
+    FigSettings.__annotations__[channel] = FloatProperty(
+        name=channel.replace('_',' ').title(),min=-1 if channel.startswith('look_') else 0,max=1)
 
 
 DIGITS = ('thumb','index','middle','ring','little')
@@ -182,7 +188,7 @@ class FIGDEN_OT_action(bpy.types.Operator):
         init(p)
         rig = current(context)
         a = self.action
-        if a in ('Export','Hands','KeyHands') and context.object:
+        if a in ('Export','Hands','KeyHands','Face pose','Key face') and context.object:
             target = context.object
             if target.get('figden_animation_part'):
                 target = target.parent
@@ -191,7 +197,7 @@ class FIGDEN_OT_action(bpy.types.Operator):
         path = Path(bpy.path.abspath(self.filepath))
         before = dump(p)
         try:
-            if a in ('Update','Read character','Pose','Rigify','Animate','Export','Hands','KeyHands') and not rig:
+            if a in ('Update','Read character','Pose','Rigify','Animate','Export','Hands','KeyHands','Face pose','Key face') and not rig:
                 raise ValueError('Select a FIGDEN rig or generated mesh')
             if a=='Reset':
                 for k in FIELDS:
@@ -226,6 +232,8 @@ class FIGDEN_OT_action(bpy.types.Operator):
                 p.custom = json.dumps(data)
                 p.selected = 'Custom'
                 p.items['Custom'].worn = True
+            elif a in ('Face pose','Key face'):
+                face.apply(rig,p,keyframe=a=='Key face')
             elif a in ('Hands','KeyHands'):
                 pose_hand(rig,p,key=a=='KeyHands')
             elif a=='Pose':
@@ -386,6 +394,15 @@ class FIGDEN_PT_panel(bpy.types.Panel):
         elif tab in ('Body','Face','Skin'):
             for k in {'Body':['height']+BODY,'Face':['expression','iris']+FACE,'Skin':['age','skin','variation','skin_roughness']}[tab]:
                 ui.prop(p,k,slider=True)
+            if tab=='Face':
+                box = ui.box()
+                box.label(text='Facial animation')
+                box.prop(p,'face_pose',text='')
+                if p.face_pose=='Custom':
+                    for channel in face.CHANNELS:
+                        box.prop(p,channel,slider=True)
+                button(box,'Face pose','Apply expression')
+                button(box,'Key face','Apply and key expression')
             if tab=='Skin':
                 button(ui,'Make skin','Generate 1K skin image')
                 ui.prop_search(p,'skin_image',bpy.data,'images',text='Image')

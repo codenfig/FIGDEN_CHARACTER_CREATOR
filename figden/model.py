@@ -154,7 +154,8 @@ def features(p,items,oval):
         arc = .009*smile*u*u
         height = .006 if v<0 else .004+.002*exp(-((abs(u)-.3)/.22)**2)
         return (x,-.11+6*x*x-.004*(1-v*v)*taper,1.555+arc+v*height*taper)
-    yield 'Lips','Lip',ribbon(lips)
+    yield 'Upper lip','Lip',ribbon(lambda u,v:lips(u,(v+1)/2),24,3)
+    yield 'Lower lip','Lip',ribbon(lambda u,v:lips(u,(v-1)/2),24,3)
     def seam(u,v):
         x,y,z = lips(u,0)
         return x,y-.0003,z+.0007*v*(1.01-u*u)
@@ -359,7 +360,7 @@ def hair_detail(p, name, volume, texture):
             yield surface(rows,True,max(6,p.detail//2))
 
 
-def geometry(p, items, reference=False):
+def geometry(p, items, reference=False, neutral=False):
     parts = {name:rows for name,rows,_ in anatomy(p)}
     bones = parts.pop('Bones')
     for name,rows in parts.items():
@@ -472,7 +473,14 @@ def geometry(p, items, reference=False):
         for s in (-1,1):
             yield oval('Ear','Skin',s*.094,0,1.599,.016,.019,.032)
         return
-    yield from features(p,items,oval)
+    if neutral:
+        class Neutral:
+            expression = 'Neutral'
+            def __getattr__(self,key):
+                return getattr(p,key)
+        yield from features(Neutral(),items,oval)
+    else:
+        yield from features(p,items,oval)
     for s in (-1,1):
         x = s*(.036+.007*p.spacing)
         if 'Earrings' in items:
