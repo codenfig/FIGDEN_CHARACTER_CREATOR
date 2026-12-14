@@ -1,0 +1,18 @@
+# Garment authoring
+
+## Reuse a style
+
+In Clothing or Hair, choose the item in Edit and adjust its color, size or position. Save asset writes a version 1 JSON record. Import asset replaces the corresponding slot and enables it. Update selected rebuilds the outfit. Character presets include all slot settings, including embedded custom geometry.
+
+## Fit an external mesh
+
+1. Create a character, apply Rest, choose Read selected settings and work in Object Mode. The default character faces negative Y with Z up.
+2. Import a garment with Blender's import menu or model a separate mesh around the body. Match the silhouette and leave a small gap. Apply any modifiers you want captured on a working copy. Use a single material and avoid internal faces.
+3. Select the FIGDEN rig. In Clothing choose the separate object under Garment mesh. Click Bind aligned mesh to Custom. Save asset to keep this binding. Hide the original mesh to avoid doubled surfaces.
+4. Update selected. Change height or proportions and update again. Inspect seams and try Wave. To replace the custom slot, repeat the binding or import another custom JSON. Disable Custom to remove it from the generated character.
+
+Binding samples the four closest points on a fixed 16-segment skin, stores inverse-square weights and a displacement, then evaluates those points on the new body. Each vertex inherits the nearest sample's bone. Watch the underarms, inner thighs and loose skirts where the closest body part can be wrong. Only positions and polygon indices are copied. UVs, textures, existing weights, shape keys and modifiers are omitted. One custom slot is supported. Keep the original file. Use trusted JSON files and modest polygon counts because binding data is stored in scene settings and rig presets.
+
+## Add a native template
+
+Add a unique name and category to ASSETS in model.py. Yield (label, material key, surface data) in geometry when enabled. Use the asset name as material key. Use surface with ascending rows of (x, y, z, X radius, Y radius, bone name). Coordinates are reference metres at height 1.775. Use shared anatomy rows with positive clearance and the same joint bindings as the corresponding body. Close solid parts and leave sleeves open. Add a default color in init if needed. Regenerate previews with Python and Pillow, adjust the expected test count, run Blender tests and rebuild the installer. Include provenance and compatible license terms for contributions.

@@ -1,0 +1,15 @@
+# Compatibility and verification
+
+Blender 4.3.2, Linux, factory startup, background mode. The minimum declared version is 4.2. Blender 4.2 LTS, later releases, macOS and Windows have not been tested.
+
+Automated test.py passed on 4.3.2 with Rigify available.
+
+- Register, create default female, bind the shirt as a custom mesh, change to male at 2 m, smile and rebuild with every asset enabled.
+- Validate all 19 mesh objects, bone group coverage and armature modifier targets. Compare evaluated shirt vertices before and after Wave to verify sleeve displacement.
+- Save, reset and reload character JSON. Save and import a shirt style.
+- Write nonempty OBJ, FBX, GLB and separate glTF files. Blender reported unavailable optional Draco compression. The test uses uncompressed output and does not verify engine round trips.
+- Create a fitted metarig and run Rigify Generate Rig. Unregister the add-on.
+
+The tests check data and execution. They do not establish anatomical realism, visual quality of every outfit, animation quality, interactive usability or production readiness. Front projection checks were used during development. Before distribution, test installation, thumbnail display, undo, save/reopen, multiple characters, extreme sliders, poses and reimport into the intended engine on every supported platform.
+
+The installer was also installed into an isolated scripts directory with install.py on Blender 4.3.2. Enabling the installed add-on and creating a character passed.

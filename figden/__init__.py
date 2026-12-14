@@ -1,0 +1,304 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+bl_info = {
+    "name": "FIGDEN Character Creator", "author": "FIGDEN contributors",
+    "version": (0, 1, 0), "blender": (4, 2, 0),
+    "location": "View3D > Sidebar > FIGDEN", "category": "Add Mesh"
+}
+import bpy
+import bpy.utils.previews
+import json
+import base64
+import zlib
+from . import garment, thumbs
+import random
+from pathlib import Path
+from bpy.props import (StringProperty, BoolProperty, FloatProperty, FloatVectorProperty,
+                       EnumProperty, CollectionProperty, PointerProperty, IntProperty)
+from .model import ASSETS, DEFAULT
+from .build import build, current, pose, metarig, select
+
+TABS = ['Character','Body','Face','Skin','Clothing','Hair','Rigging','Export']
+BODY = ['weight','muscle','shoulders','hips','legs']
+FACE = ['eyes','spacing','nose','jaw','mouth','brow']
+FIELDS = ['form','age','height','detail','skin','ease','expression']+BODY+FACE
+icons = None
+
+
+def choices(names):
+    return EnumProperty(items=[(s,s,'') for s in names])
+
+
+def color(rgb):
+    return FloatVectorProperty(subtype='COLOR',min=0,max=1,default=rgb)
+
+
+class FigItem(bpy.types.PropertyGroup):
+    worn: BoolProperty()
+    color: color((.1,.24,.35))
+    offset: FloatVectorProperty(subtype='TRANSLATION',unit='LENGTH',min=-1,max=1)
+    size: FloatProperty(default=1,min=.5,max=2)
+
+
+class FigSettings(bpy.types.PropertyGroup):
+    tab: choices(TABS)
+    form: choices(['Female','Male'])
+    height: FloatProperty(min=1.35,max=2.25,default=1.75,unit='LENGTH')
+    age: IntProperty(min=18,max=85,default=30)
+    detail: IntProperty(name='Ring segments',min=8,max=32,default=16)
+    skin: color((.39,.165,.085))
+    expression: choices(['Neutral','Smile','Frown','Blink'])
+    ease: FloatProperty(name='Garment clearance',min=0,max=.03,unit='LENGTH')
+    items: CollectionProperty(type=FigItem)
+    query: StringProperty(name='Search')
+    category: choices(['All','Clothing','Accessories'])
+    selected: choices(['Shirt']+[s for s in ASSETS if s!='Shirt'])
+    custom: StringProperty()
+    source: PointerProperty(type=bpy.types.Object,name='Garment mesh')
+    stance: choices(['Rest','Wave','T Pose'])
+    format: choices(['GLB','glTF','FBX','OBJ'])
+
+
+for key in BODY+FACE:
+    FigSettings.__annotations__[key] = FloatProperty(name=key.title(),min=-1,max=1)
+
+
+def init(p):
+    for key,category in ASSETS.items():
+        if key in p.items:
+            continue
+        item = p.items.add()
+        item.name = key
+        item.worn = key in DEFAULT
+        item.color = {'Shirt':(.024,.32,.29),'Dress':(.49,.046,.092),
+                      'Trousers':(.025,.053,.12),'Jacket':(.32,.115,.036),
+                      'Earrings':(.88,.52,.09),'Hat':(.4,.2,.075)}.get(key,(.027,.013,.009))
+
+
+def record(item):
+    return dict(name=item.name,color=list(item.color),size=item.size,offset=list(item.offset),worn=item.worn)
+
+
+def dump(p):
+    data = {k:getattr(p,k) for k in FIELDS}
+    data.update(custom=p.custom,version=1,skin=list(p.skin),items=[record(i) for i in p.items])
+    return json.dumps(data,indent=2,allow_nan=False)
+
+
+def restore(p,data):
+    if data['version']!=1:
+        raise ValueError('Unsupported preset version')
+    p.custom = data.get('custom','')
+    if p.custom:
+        garment.fit(p,json.loads(p.custom))
+    for k in FIELDS:
+        setattr(p,k,data[k])
+    for row in data['items']:
+        item = p.items[row['name']]
+        for k in ('color','size','offset','worn'):
+            setattr(item,k,row[k])
+
+
+def export(context,rig,path,fmt):
+    selected = context.selected_objects
+    original = context.object
+    select(context,rig)
+    try:
+        for obj in rig.children:
+            if obj.get('figden_part'):
+                obj.select_set(True)
+        path = str(Path(path).with_suffix('.'+fmt.lower()))
+        if fmt=='OBJ':
+            result = bpy.ops.wm.obj_export(filepath=path,export_selected_objects=True)
+        elif fmt=='FBX':
+            result = bpy.ops.export_scene.fbx(filepath=path,use_selection=True,add_leaf_bones=False)
+        else:
+            result = bpy.ops.export_scene.gltf(filepath=path,use_selection=True,
+                         export_format='GLB' if fmt=='GLB' else 'GLTF_SEPARATE')
+        if 'FINISHED' not in result:
+            raise ValueError('Export cancelled')
+    finally:
+        bpy.ops.object.select_all(action='DESELECT')
+        for obj in selected:
+            obj.select_set(True)
+        context.view_layer.objects.active = original
+
+
+class FIGDEN_OT_action(bpy.types.Operator):
+    bl_idname = 'figden.action'
+    bl_label = 'FIGDEN'
+    bl_options = {'REGISTER','UNDO'}
+    action: StringProperty()
+    filepath: StringProperty(subtype='FILE_PATH')
+    check_existing: BoolProperty(default=True,options={'HIDDEN'})
+
+    def invoke(self,context,event):
+        if self.action in ('Save','Load','Save asset','Import asset','Export'):
+            p = context.scene.figden
+            self.filepath = 'FIGDEN.'+(p.format.lower() if self.action=='Export' else 'json')
+            context.window_manager.fileselect_add(self)
+            return {'RUNNING_MODAL'}
+        return self.execute(context)
+
+    def execute(self,context):
+        p = context.scene.figden
+        init(p)
+        rig = current(context)
+        a = self.action
+        path = Path(bpy.path.abspath(self.filepath))
+        before = dump(p)
+        try:
+            if a in ('Update','Read character','Pose','Rigify','Export') and not rig:
+                raise ValueError('Select a FIGDEN rig or generated mesh')
+            if a=='Reset':
+                for k in FIELDS:
+                    p.property_unset(k)
+                p.custom = ''
+                p.items.clear()
+                init(p)
+            elif a=='Randomize':
+                for k in BODY+FACE:
+                    setattr(p,k,random.uniform(-.8,.8))
+                p.height = random.uniform(1.53,2)
+                p.age = random.randint(18,75)
+                p.form = random.choice(['Female','Male'])
+                p.skin = random.choice([(.18,.063,.033),(.6,.34,.2),(.085,.029,.016),(.39,.165,.085)])
+            elif a in ('Create','Update'):
+                build(context,p,rig if a=='Update' else None,dump(p))
+            elif a=='Read character':
+                restore(p,json.loads(rig['preset']))
+            elif a=='Bind':
+                if not rig or not p.source or p.source.type!='MESH':
+                    raise ValueError('Select FIGDEN and choose an aligned mesh')
+                data = garment.bind(context,rig,p.source,p)
+                garment.fit(p,data)
+                p.custom = json.dumps(data)
+                p.selected = 'Custom'
+                p.items['Custom'].worn = True
+            elif a=='Pose':
+                pose(rig,p.stance)
+            elif a=='Rigify':
+                metarig(context,rig)
+            elif a=='Export':
+                export(context,rig,path,p.format)
+            elif a in ('Save','Save asset'):
+                payload = before if a=='Save' else json.dumps(dict(version=1,custom=p.custom if p.selected=='Custom' else '',items=[record(p.items[p.selected])]),indent=2)
+                path.write_text(payload,encoding='utf8')
+            elif a in ('Load','Import asset'):
+                data = json.loads(path.read_text(encoding='utf8'))
+                if a=='Import asset':
+                    row = data['items'][0]
+                    row['worn'] = True
+                    if row['name']=='Custom':
+                        if not data.get('custom'):
+                            raise ValueError('Missing garment data')
+                        previous = json.loads(before)
+                        previous['custom'] = data['custom']
+                        before_import = previous
+                    else:
+                        before_import = json.loads(before)
+                    data = dict(before_import,items=[row],version=data['version'])
+                restore(p,data)
+                if a=='Import asset':
+                    p.selected = row['name']
+            else:
+                raise ValueError('Unknown action')
+        except Exception as exc:
+            restore(p,json.loads(before))
+            self.report({'ERROR'},str(exc))
+            return {'CANCELLED'}
+        return {'FINISHED'}
+
+
+def button(layout,action,label=None):
+    layout.operator('figden.action',text=label or action).action = action
+
+
+class FIGDEN_PT_panel(bpy.types.Panel):
+    bl_idname = 'FIGDEN_PT_panel'
+    bl_label = 'Character Creator'
+    bl_space_type = 'VIEW_3D'
+    bl_region_type = 'UI'
+    bl_category = 'FIGDEN'
+
+    def draw(self,context):
+        p = context.scene.figden
+        ui = self.layout
+        if context.mode!='OBJECT':
+            ui.label(text='Switch to Object Mode')
+            return
+        row = ui.row(align=True)
+        button(row,'Create','New character')
+        button(row,'Update','Update selected')
+        button(ui,'Read character','Read selected settings')
+        grid = ui.grid_flow(columns=2,align=True)
+        for tab in TABS:
+            grid.prop_enum(p,'tab',tab)
+        tab = p.tab
+        if tab=='Character':
+            ui.prop(p,'form',expand=True)
+            ui.prop(p,'detail')
+            for pair in [('Randomize','Reset'),('Save','Load')]:
+                row = ui.row()
+                for op in pair:
+                    button(row,op)
+        elif tab in ('Body','Face','Skin'):
+            for k in {'Body':['height']+BODY,'Face':['expression']+FACE,'Skin':['age','skin']}[tab]:
+                ui.prop(p,k,slider=True)
+        elif tab in ('Clothing','Hair'):
+            if not p.items:
+                button(ui,'Reset','Initialize wardrobe')
+                return
+            if tab=='Clothing':
+                ui.prop(p,'category',text='')
+                ui.prop(p,'ease')
+                ui.prop(p,'source')
+                button(ui,'Bind','Bind aligned mesh to Custom')
+            ui.prop(p,'query',icon='VIEWZOOM')
+            grid = ui.grid_flow(columns=2,even_columns=True)
+            for item in p.items:
+                cat = ASSETS[item.name]
+                if (cat=='Hair') != (tab=='Hair') or p.query.lower() not in item.name.lower():
+                    continue
+                if tab=='Clothing' and p.category not in ('All',cat):
+                    continue
+                box = grid.box()
+                if item.name in icons:
+                    box.template_icon(icon_value=icons[item.name].icon_id,scale=4)
+                box.prop(item,'worn',text=item.name,toggle=True)
+            ui.prop(p,'selected',text='Edit')
+            item = p.items[p.selected]
+            ui.prop(item,'color')
+            ui.prop(item,'size')
+            ui.prop(item,'offset')
+            row = ui.row()
+            button(row,'Save asset')
+            button(row,'Import asset')
+        elif tab=='Rigging':
+            ui.prop(p,'stance')
+            button(ui,'Pose','Apply arm pose')
+            button(ui,'Rigify','Create fitted Rigify metarig')
+        else:
+            ui.prop(p,'format')
+            button(ui,'Export','Export selected character')
+
+
+classes = (FigItem,FigSettings,FIGDEN_OT_action,FIGDEN_PT_panel)
+
+
+def register():
+    global icons
+    icons = bpy.utils.previews.new()
+    for name,encoded in thumbs.DATA.items():
+        preview = icons.new(name)
+        preview.image_size = (64,64)
+        preview.image_pixels_float = [v/255 for v in zlib.decompress(base64.b64decode(encoded))]
+    for cls in classes:
+        bpy.utils.register_class(cls)
+    bpy.types.Scene.figden = PointerProperty(type=FigSettings)
+
+
+def unregister():
+    del bpy.types.Scene.figden
+    for cls in reversed(classes):
+        bpy.utils.unregister_class(cls)
+    bpy.utils.previews.remove(icons)
