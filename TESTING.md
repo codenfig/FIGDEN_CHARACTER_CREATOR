@@ -41,3 +41,7 @@ The regression suite checks for exactly one of each named digit on both sides, h
 ## 0.6.0 finger animation
 
 Blender 4.3.2 Linux. The suite exercises ten independent digit bends on each of the original and bound Rigify armatures. Evaluated vertex changes must be nonempty and confined to the selected digit. It checks return to rest, all 28 finger joints in the exported Rigify GLB skin, and left-hand Rest and Grip rotation keys at frames 1 and 12. Point, Victory and Grip were rendered with Cycles for visual inspection. No external animation player or macOS run was performed for this release.
+
+## 0.7.0 wardrobe
+
+The all-assets scene now contains 24 bound mesh objects. Regression checks cover five outfit combinations, valid generated meshes, thumbnail registration, preservation of glasses and hair, individual asset imports, satin shader roughness and restoration of pre-fabric presets. Weekend, Campus and Trail were rendered in Cycles at rest. The tests do not measure garment collisions in motion or fabric appearance in external renderers.

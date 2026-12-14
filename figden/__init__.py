@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 bl_info = {
     "name": "FIGDEN Character Studio", "author": "FIGDEN contributors",
-    "version": (0, 6, 0), "blender": (4, 2, 0),
+    "version": (0, 7, 0), "blender": (4, 2, 0),
     "location": "View3D > Sidebar > FIGDEN", "category": "Add Mesh"
 }
 import bpy
@@ -15,7 +15,7 @@ from pathlib import Path
 from bpy.props import (StringProperty, BoolProperty, FloatProperty, FloatVectorProperty,
                        EnumProperty, CollectionProperty, PointerProperty, IntProperty)
 from .preview import Preview
-from .model import ASSETS, DEFAULT
+from .model import OUTFITS, ASSETS, DEFAULT
 from .build import build, current, pose, metarig, select, rigify_copy, pose_hand
 
 TABS = ['Character','Body','Face','Skin','Clothing','Hair','Rigging','Export']
@@ -36,6 +36,7 @@ def color(rgb):
 
 class FigItem(bpy.types.PropertyGroup):
     worn: BoolProperty()
+    fabric: choices(['Default','Cotton','Denim','Satin','Leather'])
     color: color((.1,.24,.35))
     offset: FloatVectorProperty(subtype='TRANSLATION',unit='LENGTH',min=-1,max=1)
     size: FloatProperty(default=1,min=.5,max=2)
@@ -53,6 +54,7 @@ class FigSettings(bpy.types.PropertyGroup):
     expression: choices(['Neutral','Smile','Frown','Blink'])
     ease: FloatProperty(name='Garment clearance',min=0,max=.03,unit='LENGTH')
     items: CollectionProperty(type=FigItem)
+    outfit: choices(list(OUTFITS))
     query: StringProperty(name='Search')
     category: choices(['All','Clothing','Accessories'])
     selected: choices(['Shirt']+[s for s in ASSETS if s!='Shirt'])
@@ -80,13 +82,15 @@ def init(p):
         item = p.items.add()
         item.name = key
         item.worn = key in DEFAULT
-        item.color = {'Shirt':(.024,.32,.29),'Dress':(.49,.046,.092),
+        item.fabric = {'Hoodie':'Cotton','Shorts':'Denim','Skirt':'Satin','Boots':'Leather'}.get(key,'Default')
+        item.color = {'Hoodie':(.48,.127,.035),'Shorts':(.046,.115,.22),
+                      'Skirt':(.16,.035,.105),'Boots':(.088,.028,.012),'Shirt':(.024,.32,.29),'Dress':(.49,.046,.092),
                       'Trousers':(.025,.053,.12),'Jacket':(.32,.115,.036),
                       'Earrings':(.88,.52,.09),'Hat':(.4,.2,.075)}.get(key,(.027,.013,.009))
 
 
 def record(item):
-    return dict(name=item.name,color=list(item.color),size=item.size,offset=list(item.offset),worn=item.worn)
+    return dict(name=item.name,fabric=item.fabric,color=list(item.color),size=item.size,offset=list(item.offset),worn=item.worn)
 
 
 def dump(p):
@@ -95,7 +99,7 @@ def dump(p):
     return json.dumps(data,indent=2,allow_nan=False)
 
 
-def restore(p,data):
+def restore(p,data,partial=False):
     if data['version']!=1:
         raise ValueError('Unsupported preset version')
     p.custom = data.get('custom','')
@@ -106,8 +110,12 @@ def restore(p,data):
             p.property_unset(k)
         else:
             setattr(p,k,data[k])
+    if not partial:
+        for item in p.items:
+            item.worn = False
     for row in data['items']:
         item = p.items[row['name']]
+        item.fabric = row.get('fabric','Default')
         for k in ('color','size','offset','worn'):
             setattr(item,k,row[k])
 
@@ -175,6 +183,12 @@ class FIGDEN_OT_action(bpy.types.Operator):
                 p.custom = ''
                 p.items.clear()
                 init(p)
+            elif a=='Outfit':
+                for item in p.items:
+                    if ASSETS[item.name]=='Clothing':
+                        item.worn = item.name in OUTFITS[p.outfit]
+                p.query = ''
+                p.category = 'Clothing'
             elif a=='Randomize':
                 for k in BODY+FACE:
                     setattr(p,k,random.uniform(-.8,.8))
@@ -221,7 +235,7 @@ class FIGDEN_OT_action(bpy.types.Operator):
                     else:
                         before_import = json.loads(before)
                     data = dict(before_import,items=[row],version=data['version'])
-                restore(p,data)
+                restore(p,data,partial=a=='Import asset')
                 if a=='Import asset':
                     p.selected = row['name']
             else:
@@ -347,6 +361,8 @@ class FIGDEN_PT_panel(bpy.types.Panel):
                 button(ui,'Reset','Initialize wardrobe')
                 return
             if tab=='Clothing':
+                ui.prop(p,'outfit')
+                button(ui,'Outfit','Select outfit')
                 ui.prop(p,'category',text='')
                 ui.prop(p,'ease')
                 ui.prop(p,'source')
@@ -366,6 +382,8 @@ class FIGDEN_PT_panel(bpy.types.Panel):
             ui.prop(p,'selected',text='Edit')
             item = p.items[p.selected]
             ui.prop(item,'color')
+            if ASSETS[item.name]=='Clothing':
+                ui.prop(item,'fabric')
             ui.prop(item,'size')
             ui.prop(item,'offset')
             row = ui.row()

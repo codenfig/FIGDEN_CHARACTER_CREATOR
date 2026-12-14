@@ -5,7 +5,15 @@ ASSETS = {
     'Custom':'Clothing', 'Shirt':'Clothing', 'Trousers':'Clothing', 'Dress':'Clothing',
     'Jacket':'Clothing', 'Shoes':'Clothing', 'Glasses':'Accessories',
     'Hat':'Accessories', 'Earrings':'Accessories', 'Crop':'Hair',
+    'Hoodie':'Clothing', 'Shorts':'Clothing', 'Skirt':'Clothing', 'Boots':'Clothing',
     'Bob':'Hair', 'Bun':'Hair', 'Brows':'Hair', 'Lashes':'Hair', 'Beard':'Hair'
+}
+OUTFITS = {
+    'Everyday': {'Shirt','Trousers','Shoes'},
+    'Weekend': {'Hoodie','Shorts','Shoes'},
+    'Campus': {'Shirt','Skirt','Boots'},
+    'Trail': {'Jacket','Trousers','Boots'},
+    'Evening': {'Dress','Shoes'},
 }
 DEFAULT = {'Shirt','Trousers','Shoes','Crop','Brows','Lashes'}
 
@@ -291,8 +299,39 @@ def geometry(p, items, reference=False):
         return name,name,surface(rows,False,p.detail)
     for name in sorted(items):
         pad = p.ease
-        if name in ('Shirt','Dress','Jacket'):
-            pad += {'Shirt':.012,'Dress':.025,'Jacket':.045}[name]
+        if name=='Skirt':
+            hip = parts['Torso'][1]
+            z,a,b = hip[2],hip[3]+pad+.023,hip[4]+pad+.027
+            rows = [(0,0,z-d,a+flare,b+flare*.56,'pelvis') for d,flare in [
+                (.39,.117),(.378,.116),(.28,.089),(.16,.05),(.06,.024),
+                (0,.012),(-.055,.004),(-.059,.007),(-.09,-.002),(-.09,-.012)]]
+            count = max(64,p.detail*4)
+            verts,faces,groups = surface(rows,False,count)
+            for i,(x,y,h) in enumerate(verts):
+                wave = 1+.052*cos(16*2*pi*i/count)*max(0,(z+.05-h)/.44)
+                verts[i] = (x*wave,y*wave,h)
+            yield name,name,(verts,faces,groups)
+        if name=='Hoodie':
+            # A folded hood rests behind the neck.
+            hood = [(0,y,z,a+pad,b+pad,'chest') for z,y,a,b in [
+                (1.30,.156,.042,.024),(1.36,.144,.118,.052),
+                (1.42,.105,.146,.086),(1.463,.062,.125,.108),
+                (1.487,.047,.099,.096),(1.49,.047,.083,.079)]]
+            yield name,name,surface(hood,False,max(24,p.detail))
+            # A pouch follows the actual front profile of the torso.
+            verts,faces,groups = [],[],{}
+            for j,(row,half) in enumerate([(2,.65),(3,.82),(4,.53)]):
+                _,_,z,a,b,key = parts['Torso'][row]
+                for i in range(13):
+                    t = (i/6-1)*half
+                    k = len(verts)
+                    groups.setdefault(key,[]).append(k)
+                    verts.append(((a+pad+.041)*sin(t),-(b+pad+.046)*cos(t),z))
+                    if j and i:
+                        faces.append((k-14,k-13,k,k-1))
+            yield name,name,(verts,faces,groups)
+        if name in ('Shirt','Dress','Jacket','Hoodie'):
+            pad += {'Shirt':.012,'Dress':.025,'Jacket':.045,'Hoodie':.037}[name]
             rows = parts['Torso'][1:-1]
             # Turn the neckline inwards and finish the lower edge with a folded hem.
             rows += [(0,0,1.452,.072,.058,'chest'),(0,0,1.457,.071,.057,'chest'),
@@ -304,19 +343,43 @@ def geometry(p, items, reference=False):
                     (x,y,z+.008,a+.002,b+.002,k)] + rows[1:]
             parts['Top']=rows
             yield shell(name,'Top',slice(None),pad)
+            if name=='Jacket':
+                zipline = [(0,-b-pad-.002,z,.006,.004,k) for x,y,z,a,b,k in rows]
+                yield name,name,surface(zipline,True,8)
+            if name=='Hoodie':
+                for sign in (-1,1):
+                    cord = [(sign*dx,-b-pad-.006,z,r,r,'chest') for dx,b,z,r in [
+                        (.036,rows[6][4],1.29,.0045),(.036,rows[6][4],1.31,.0045),
+                        (.036,rows[6][4],1.312,.003),(.031,rows[7][4],1.37,.003),
+                        (.027,rows[8][4],1.415,.003),(.025,.054,1.456,.003)]]
+                    yield name,name,surface(cord,True,10)
             for side in ('.L','.R'):
-                sleeve = parts['Arm'+side][1 if name=='Jacket' else 5:]
+                sleeve = parts['Arm'+side][1 if name in ('Jacket','Hoodie') else 5:]
+                if name in ('Hoodie','Jacket'):
+                    x,y,z,a,b,k = parts['Arm'+side][0]
+                    cuff = [(x,y,z+dz,a+extra+p.ease,b+extra+p.ease,k)
+                            for dz,extra in [(.023,.01),(.026,.014),(.064,.014),(.07,.021)]]
+                    sleeve = [(x,y,z,a-pad,b-pad,k) for x,y,z,a,b,k in cuff] + sleeve
                 x,y,z,a,b,k = sleeve[-1]
                 parts['Sleeve'] = sleeve + [(x,y,z+.007,a*.66,b*.66,k),
                                             (x,y,z+.011,-pad+.002,-pad+.002,k)]
                 yield shell(name,'Sleeve',slice(None),pad)
-        if name in ('Trousers','Shoes'):
+        if name in ('Trousers','Shorts','Shoes','Boots'):
             for side in ('.L','.R'):
-                if name=='Trousers':
-                    yield shell(name,'Leg'+side,slice(1,None),.009+pad)
+                if name in ('Trousers','Shorts'):
+                    start = 4 if name=='Shorts' else 1
+                    clearance = .016 if name=='Shorts' else .009
+                    yield shell(name,'Leg'+side,slice(start,None),clearance+pad)
                 else:
-                    yield from foot(p,side,parts['Leg'+side],shoe=True)
-            if name=='Trousers':
+                    for _,_,mesh in foot(p,side,parts['Leg'+side],shoe=True):
+                        yield name,name,mesh
+                    if name=='Boots':
+                        x,_,_,r,_,key = parts['Leg'+side][1]
+                        shaft = [(x,.003,z,r*k+pad,r*k*1.1+pad,key) for z,k in [
+                            (.083,1.37),(.118,1.48),(.155,1.51),(.225,1.92),
+                            (.23,2.02),(.255,2.06),(.256,1.9)]]
+                        yield name,name,surface(shaft,False,max(24,p.detail))
+            if name in ('Trousers','Shorts'):
                 yield shell(name,'Torso',slice(0,3),.008+pad)
     def oval(label,mat,x,y,z,a,b,c):
         rows = [(x,y,z+c*sin(t),a*cos(t),b*cos(t),'head') for t in

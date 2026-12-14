@@ -15,7 +15,7 @@ p.form='Male'
 p.height=2
 p.expression='Smile'
 act('Update')
-assert len(rig.children)==20
+assert len(rig.children)==24
 for ob in rig.children:
     assert not ob.data.validate()
     assert all(v.groups for v in ob.data.vertices)
@@ -45,7 +45,7 @@ bpy.ops.preferences.addon_enable(module='rigify')
 act('Animate')
 control = bpy.context.object
 parts = {o['figden_animation_part']:o for o in control.children if o.get('figden_animation_part')}
-assert len(parts)==20
+assert len(parts)==24
 for ob in parts.values():
     assert all(control.data.bones[g.name].use_deform for g in ob.vertex_groups)
     assert all(abs(sum(g.weight for g in v.groups)-1)<.0001 for v in ob.data.vertices)
@@ -87,7 +87,7 @@ for k, points in before.items():
     delta=max((v-w).length for v,w in zip(points,coords(parts[k])))
     print(k,delta)
     assert delta<.001 if k=='Shoes' else delta>.005
-assert len(rig.children)==20
+assert len(rig.children)==24
 with tempfile.TemporaryDirectory() as d:
     import struct,json
     p.format="GLB"
@@ -96,8 +96,8 @@ with tempfile.TemporaryDirectory() as d:
         stream.seek(12)
         size,kind=struct.unpack("<I4s",stream.read(8))
         data=json.loads(stream.read(size))
-        assert len(data["meshes"])==20 and data["skins"]
-        assert sum("skin" in n for n in data["nodes"])==20
+        assert len(data["meshes"])==24 and data["skins"]
+        assert sum("skin" in n for n in data["nodes"])==24
         names={data["nodes"][i]["name"] for skin in data["skins"] for i in skin["joints"]}
         assert sum(n.startswith("DEF-finger_") for n in names)==28
 figden.select(bpy.context,rig)
@@ -131,7 +131,7 @@ assert counts()==baseline and rig['preset']==original
 assert set(rig.children)==original_parts and all(not o.hide_get() for o in original_parts)
 assert bpy.ops.figden.preview(height=1.6,jaw=.7,expression='Smile')=={'FINISHED'}
 assert abs(json.loads(rig['preset'])['height']-1.6)<.001
-assert other['preset']==other_preset and len(rig.children)==20
+assert other['preset']==other_preset and len(rig.children)==24
 legacy = json.loads(figden.dump(p))
 del legacy["iris"],legacy["variation"]
 from figden.model import geometry
@@ -169,6 +169,35 @@ act("Update")
 iris=next(o for o in rig.children if o["figden_part"]=="Iris")
 assert abs(iris.active_material.diffuse_color[1]-.25)<.001
 assert json.loads(rig["preset"])["variation"]==.5
+act('Reset')
+p.items['Glasses'].worn=True
+for style, garments in figden.OUTFITS.items():
+    p.outfit=style
+    act('Outfit')
+    assert {i.name for i in p.items if i.worn and figden.ASSETS[i.name]=='Clothing'}==garments
+    assert p.items['Glasses'].worn and p.items['Crop'].worn
+    assert garments.issubset(figden.icons.keys())
+    act('Update')
+    assert garments.issubset({ob['figden_part'] for ob in rig.children})
+    assert all(not ob.data.validate() for ob in rig.children)
+with tempfile.TemporaryDirectory() as d:
+    p.selected='Dress'
+    p.items['Dress'].fabric='Satin'
+    act('Save asset',d+'/satin.json')
+    p.items['Dress'].fabric='Cotton'
+    act('Import asset',d+'/satin.json')
+    assert p.items['Dress'].fabric=='Satin' and p.items['Shoes'].worn
+    act('Update')
+    dress=next(ob for ob in rig.children if ob['figden_part']=='Dress')
+    shader=dress.active_material.node_tree.nodes.get('Principled BSDF')
+    assert abs(shader.inputs['Roughness'].default_value-.25)<1e-5
+    old=json.loads(figden.dump(p))
+    old['items']=[i for i in old['items'] if i['name'] not in ('Hoodie','Boots','Shorts','Skirt')]
+    for item in old['items']:
+        del item['fabric']
+    p.items['Boots'].worn=True
+    figden.restore(p,old)
+    assert not p.items['Boots'].worn and p.items['Dress'].fabric=='Default'
 # Evaluate two keyed gestures at their frame positions.
 figden.select(bpy.context,control)
 p.hand_side='Left'

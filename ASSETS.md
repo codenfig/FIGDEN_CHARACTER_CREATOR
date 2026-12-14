@@ -16,3 +16,7 @@ Binding samples the four closest points on a fixed 16-segment skin, stores inver
 ## Add a native template
 
 Add a unique name and category to ASSETS in model.py. Yield (label, material key, surface data) in geometry when enabled. Use the asset name as material key. Use surface with ascending rows of (x, y, z, X radius, Y radius, bone name). Coordinates are reference metres at height 1.775. Use shared anatomy rows with positive clearance and the same joint bindings as the corresponding body. Close solid parts and leave sleeves open. Add a default color in init if needed. Regenerate previews with Python and Pillow, adjust the expected test count, run Blender tests and rebuild the installer. Include provenance and compatible license terms for contributions.
+
+## Outfit and fabric definitions
+
+OUTFITS in figden/model.py maps each outfit name to the clothing slots it enables. Keep accessories and hair outside these sets. FABRICS in figden/build.py defines Principled shader roughness, sheen, bump strength and noise scale. Register new fabric names in FigItem.fabric as well. Asset JSON includes the fabric name. Records without this field restore Default shading. Applying an outfit preserves custom asset data even when its slot is disabled.

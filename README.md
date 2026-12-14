@@ -1,12 +1,12 @@
 # FIGDEN Character Studio
 
-A procedural, stylized human builder for Blender. Version 0.6.0 is an experimental release. All geometry is generated locally. No external models, MPFB installation or downloads are required.
+A procedural, stylized human builder for Blender. Version 0.7.0 is an experimental release. All geometry is generated locally. No external models, MPFB installation or downloads are required.
 
 ## Installation
 
 Running `python3 package.py` verifies and replaces the current installer, then removes older versioned FIGDEN installer ZIPs in the repository root. Move any old releases you want to archive outside that directory before building.
 
-1. Download figden_character_studio_v0.6.0.zip or run `python package.py` from the extracted repository. The GitHub source archive itself is not the installer.
+1. Download figden_character_studio_v0.7.0.zip or run `python package.py` from the extracted repository. The GitHub source archive itself is not the installer.
 2. In Blender, open Edit → Preferences → Add-ons → menu → Install from Disk. Select the installer ZIP and enable FIGDEN Character Studio. It uses Blender's legacy add-on layout.
 3. In Object Mode, press N in the 3D Viewport and choose FIGDEN. New character creates a rig at the 3D cursor. Frame the selection with keypad period. Use Material Preview to see shading.
 
@@ -83,3 +83,19 @@ For a simple grip animation, key Rest at frame 1 and Grip at frame 12. Scrub bet
 The original armature has 28 finger bones in addition to its 16 main bones. Each thumb has two joints and each other finger has three. In Pose Mode, edit individual bones such as finger_index.02.L. The bound Rigify copy adds a FIGDEN Fingers collection with DEF- prefixed forward kinematics bones. Regenerating the Rigify rig separately can remove these additions.
 
 For old files, save a backup, select the original, choose Read selected settings and Update selected. Recreate the animation copy to add finger bones. This does not transfer animation from old copies. Custom gloves still use the older garment reference and may need manual finger weights.
+
+## Version 0.7.0 • Wardrobe
+
+Open Clothing, choose an outfit and click Select outfit. Click Update selected to rebuild the original, or New character to create another character. Outfit selection replaces clothing toggles, including Custom, while keeping stored geometry, colors, material choices, hair and accessories. Re-enable Custom to wear it again. Choose an item under Edit and select a fabric. Inspect the result in Material Preview.
+
+| Outfit | Pieces |
+| --- | --- |
+| Everyday | Shirt, trousers, shoes |
+| Weekend | Hoodie, shorts, shoes |
+| Campus | Shirt, pleated skirt, boots |
+| Trail | Jacket, trousers, boots |
+| Evening | Dress, shoes |
+
+The folded hood, drawstrings, raised zipper seam and pocket are decorative. The skirt follows the pelvis and can intersect legs during strides. Use the clearance slider to adjust fit. Cotton, Denim, Satin and Leather change roughness, sheen and procedural surface grain. Exporters may omit procedural detail. The material controls do not simulate cloth.
+
+Run `blender -b --factory-startup -P wardrobe.py` from this repository for a Cycles preview of Weekend, Campus and Trail. Use a fresh background session because this script clears its scene.

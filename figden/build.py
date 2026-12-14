@@ -7,7 +7,16 @@ from .model import anatomy, geometry, ASSETS
 COLORS = dict(Iris=(.12,.048,.018), White=(.92,.91,.84), Dark=(.014,.008,.005), Lip=(.34,.055,.053))
 
 
-def material(name, rgb, p):
+FABRICS = {
+    # roughness, sheen, bump strength, noise frequency
+    'Cotton': (.81,.22,.19,260),
+    'Denim': (.73,.15,.32,170),
+    'Satin': (.25,.52,.045,320),
+    'Leather': (.39,.035,.26,95),
+}
+
+
+def material(name, rgb, p, fabric='Default'):
     mat = bpy.data.materials.new('Figden '+name)
     mat['figden'] = True
     mat.diffuse_color = (*rgb,1)
@@ -16,6 +25,20 @@ def material(name, rgb, p):
     shader = tree.nodes.get('Principled BSDF')
     shader.inputs['Base Color'].default_value = (*rgb,1)
     shader.inputs['Roughness'].default_value = .55
+    if fabric in FABRICS:
+        roughness, sheen, strength, frequency = FABRICS[fabric]
+        shader.inputs['Roughness'].default_value = roughness
+        shader.inputs['Sheen Weight'].default_value = sheen
+        grain = tree.nodes.new('ShaderNodeTexNoise')
+        grain.location = (-720,50)
+        grain.inputs['Scale'].default_value = frequency
+        grain.inputs['Detail'].default_value = 3
+        bump = tree.nodes.new('ShaderNodeBump')
+        bump.location = (-420,50)
+        bump.inputs['Strength'].default_value = strength
+        bump.inputs['Distance'].default_value = .00065
+        tree.links.new(grain.outputs['Fac'],bump.inputs['Height'])
+        tree.links.new(bump.outputs['Normal'],shader.inputs['Normal'])
     if name == 'Skin':
         shader.inputs['Subsurface Weight'].default_value = .13
         shader.inputs['Subsurface Scale'].default_value = .004
@@ -95,7 +118,8 @@ def generate(p):
         mesh.from_pydata([Vector(v)*scale for v in verts],[],faces)
         mesh.update()
         mesh.polygons.foreach_set('use_smooth',[True]*len(faces))
-        mesh.materials.append(material(key,colors[key],p))
+        fabric = getattr(active.get(key),'fabric','Default')
+        mesh.materials.append(material(key,colors[key],p,fabric))
         obj = bpy.data.objects.new('FIGDEN '+key,mesh)
         obj['figden_part'] = key
         yield obj, groups
