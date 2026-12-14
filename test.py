@@ -105,6 +105,28 @@ assert abs(json.loads(rig['preset'])['height']-1.6)<.001
 assert other['preset']==other_preset and len(rig.children)==20
 legacy = json.loads(figden.dump(p))
 del legacy["iris"],legacy["variation"]
+from figden.model import geometry
+for key in figden.LIMBS:
+    legacy.pop(key,None)
+    setattr(p,key,.6)
+figden.restore(p,legacy)
+assert all(getattr(p,k)==0 for k in figden.LIMBS)
+for value in (-1.,0.,1.):
+    p.foot_length = p.finger_spread = p.finger_curl = value
+    shapes = list(geometry(p,{'Shoes'}))
+    labels = [name for name,_,_ in shapes]
+    for side in ('.L','.R'):
+        for digit in ('Thumb','Index','Middle','Ring','Little','Toe1','Toe2','Toe3','Toe4','Toe5'):
+            name = digit+side
+            assert labels.count(name)==1
+            groups = shapes[labels.index(name)][2][2]
+            assert set(groups)=={('foot' if digit.startswith('Toe') else 'hand')+side}
+    shoe_tip = min(v[1] for _,mat,(vs,_,_) in shapes if mat=='Shoes' for v in vs)
+    toe_tip = min(v[1] for name,_,(vs,_,_) in shapes if name.startswith('Toe') for v in vs)
+    assert shoe_tip < toe_tip-.01
+    if value>-1:
+        assert shoe_tip < previous_tip
+    previous_tip = shoe_tip
 p.variation = .8
 figden.restore(p,legacy)
 assert abs(p.variation-.32)<1e-5

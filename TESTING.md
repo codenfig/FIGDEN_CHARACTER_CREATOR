@@ -33,3 +33,7 @@ Background tests call the preview methods and execute the operator directly. The
 ## 0.4.0 geometry and shading
 
 Blender 4.3.2 Linux. The all-assets test now expects 20 skinned meshes including Iris. It checks the iris material, skin variation in the saved preset, defaults for older presets and the garment reference count. A separate comparison with the 0.3.0 installer found all 1,728 reference coordinates unchanged for both default body forms. The default character was rendered with Cycles for visual inspection. Coverage excludes exhaustive combinations of proportions, manual sculpt workflows and macOS testing for this release.
+
+## 0.5.0 hands and feet
+
+The regression suite checks for exactly one of each named digit on both sides, hand and foot group assignments, shoe tip clearance and length changes at minimum, neutral and maximum settings. It also checks neutral defaults for older presets. Shoe tip checks compare longitudinal extent only and cannot rule out side clipping or intersections in motion. Default bare hands and feet were visually inspected using Cycles in Blender 4.3.2 on Linux.

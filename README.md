@@ -1,12 +1,12 @@
 # FIGDEN Character Studio
 
-A procedural, stylized human builder for Blender. Version 0.4.0 is an experimental release. All geometry is generated locally. No external models, MPFB installation or downloads are required.
+A procedural, stylized human builder for Blender. Version 0.5.0 is an experimental release. All geometry is generated locally. No external models, MPFB installation or downloads are required.
 
 ## Installation
 
 Running `python3 package.py` verifies and replaces the current installer, then removes older versioned FIGDEN installer ZIPs in the repository root. Move any old releases you want to archive outside that directory before building.
 
-1. Download figden_character_studio_v0.4.0.zip or run `python package.py` from the extracted repository. The GitHub source archive itself is not the installer.
+1. Download figden_character_studio_v0.5.0.zip or run `python package.py` from the extracted repository. The GitHub source archive itself is not the installer.
 2. In Blender, open Edit → Preferences → Add-ons → menu → Install from Disk. Select the installer ZIP and enable FIGDEN Character Studio. It uses Blender's legacy add-on layout.
 3. In Object Mode, press N in the 3D Viewport and choose FIGDEN. New character creates a rig at the 3D cursor. Frame the selection with keypad period. Use Material Preview to see shading.
 
@@ -23,7 +23,7 @@ Settings are shared by the scene. When switching characters, select the desired 
 | Tab | Workflow |
 | --- | --- |
 | Character | Choose a starting form and radial resolution. Randomize changes body, face and skin. Reset restores defaults. Save and Load use JSON. Apply loaded settings with Update selected. |
-| Body | Set height in metres, build, shoulder and hip width and relative leg length. |
+| Body | Set height, build, shoulder and hip width, relative leg length, finger spread, finger curl and foot length. |
 | Face | Set iris color. Adjust eye size and spacing, brow, jaw, nose and mouth. Select Neutral, Smile, Blink or Frown. |
 | Skin | Select a color and adjust procedural skin variation in Material Preview. Adult age increases procedural pore bump strength only. |
 | Clothing | Search or filter, toggle garments and accessories, and choose Edit for color, scale and offset. Increase clearance for tight fits. Untick to remove on the next update. |
@@ -56,7 +56,7 @@ The base consists of overlapping mesh parts with simplified anatomy and hands. T
 
 Original code and bundled procedural assets released under GPL-3.0-or-later. See LICENSE. No MPFB code or assets are included.
 
-## Version 0.4.0
+## Version 0.5.0
 
 A continuous torso, neck and head surface carries cheek contours, eye sockets and a shaped nose. Curved brows, eyelash strips and lip surfaces follow facial settings. The wardrobe now has folded hems, raised necklines and tapered sleeve tops. The skin shader combines procedural pigment variation with fine bump. Base color exports can differ from Blender's procedural shading.
 
@@ -67,3 +67,9 @@ For a reproducible portrait, run the following command in the repository root. U
     blender -b --factory-startup -P portrait.py -- studio
 
 This writes studio.png with Cycles and the default character.
+
+## Version 0.5.0
+
+The arm continues through the wrist to the palm, and the leg continues through the ankle to the foot. Each side has four fingers, a thumb and five toes. Use Body or Live body and face preview to adjust Finger Spread, Finger Curl and Foot Length. Foot length changes the bundled shoes too. Untick Shoes in Clothing and update to see the toes. Older presets start at zero for the three new controls.
+
+Finger curl is a modeling adjustment. The fingers move together with the hand bone, and toes follow the foot bone. Digits are separate intersecting surfaces. The original reference geometry is retained for garment binding. Inspect custom gloves and footwear manually after editing the extremities.

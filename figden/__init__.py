@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 bl_info = {
     "name": "FIGDEN Character Studio", "author": "FIGDEN contributors",
-    "version": (0, 4, 0), "blender": (4, 2, 0),
+    "version": (0, 5, 0), "blender": (4, 2, 0),
     "location": "View3D > Sidebar > FIGDEN", "category": "Add Mesh"
 }
 import bpy
@@ -19,7 +19,8 @@ from .model import ASSETS, DEFAULT
 from .build import build, current, pose, metarig, select, rigify_copy
 
 TABS = ['Character','Body','Face','Skin','Clothing','Hair','Rigging','Export']
-BODY = ['weight','muscle','shoulders','hips','legs']
+LIMBS = ['finger_spread','finger_curl','foot_length']
+BODY = ['weight','muscle','shoulders','hips','legs'] + LIMBS
 FACE = ['eyes','spacing','nose','jaw','mouth','brow']
 FIELDS = ['iris','variation','form','age','height','detail','skin','ease','expression']+BODY+FACE
 icons = None
@@ -62,7 +63,7 @@ class FigSettings(bpy.types.PropertyGroup):
 
 
 for key in BODY+FACE:
-    FigSettings.__annotations__[key] = FloatProperty(name=key.title(),min=-1,max=1)
+    FigSettings.__annotations__[key] = FloatProperty(name=key.replace('_',' ').title(),min=-1,max=1)
 
 
 def init(p):
@@ -94,7 +95,7 @@ def restore(p,data):
     if p.custom:
         garment.fit(p,json.loads(p.custom))
     for k in FIELDS:
-        if k in ('iris','variation') and k not in data:
+        if k in ['iris','variation'] + LIMBS and k not in data:
             p.property_unset(k)
         else:
             setattr(p,k,data[k])
@@ -293,7 +294,7 @@ class FIGDEN_OT_preview(bpy.types.Operator):
 
 
 for key in BODY + FACE:
-    FIGDEN_OT_preview.__annotations__[key] = FloatProperty(name=key.title(), min=-1, max=1)
+    FIGDEN_OT_preview.__annotations__[key] = FloatProperty(name=key.replace('_',' ').title(), min=-1, max=1)
 
 
 def button(layout,action,label=None):

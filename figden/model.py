@@ -174,13 +174,95 @@ def features(p,items,oval):
             yield 'Brows','Brows',ribbon(brow,24,2)
 
 
+def hand(p, side, arm):
+    """Join wrist and palm, then add four independently tapered fingers and a thumb."""
+    sign = 1 if side == '.L' else -1
+    x = arm[0][0]
+    bone = 'hand'+side
+    spread = getattr(p, 'finger_spread', 0)
+    curl = getattr(p, 'finger_curl', 0)
+    palm = [(x+sign*dx, y, z, a, b, bone) for dx,y,z,a,b in [
+        (.02,-.046,.776,.012,.033),(.019,-.045,.787,.018,.043),
+        (.015,-.043,.812,.022,.046),(.008,-.04,.84,.022,.036)]]
+    yield 'Arm'+side, 'Skin', surface(palm+arm, True, p.detail)
+    resolution = max(8,p.detail//2)
+    for i,(label,length,radius) in enumerate([
+            ('Index',.081,.0097),('Middle',.089,.0101),
+            ('Ring',.083,.0093),('Little',.067,.0081)]):
+        rows = []
+        for t,r in [(1,.22),(.98,.59),(.93,.8),(.78,.85),(.7,.91),
+                    (.56,.87),(.43,.98),(.27,.95),(.1,1.04),(0,.92)]:
+            y = -.046 + (i-1.5)*(.020+t*(.004+.004*spread))
+            dx = .018+.015*t-(.008+.023*curl)*t*t
+            z = .792-length*t+.011*max(0,curl)*t*t
+            rows.append((x+sign*dx,y,z,r*radius,r*radius,bone))
+        yield label+side,'Skin',surface(rows,True,resolution)
+    rows = [(x+sign*dx,y,z,r,r,bone) for dx,y,z,r in [
+        (-.016,-.112,.758,.003),(-.016,-.111,.761,.008),
+        (-.014,-.108,.771,.01),(-.012,-.101,.787,.011),
+        (-.01,-.091,.802,.013),(-.005,-.077,.821,.016),(.004,-.061,.838,.011)]]
+    yield 'Thumb'+side,'Skin',surface(rows,True,resolution)
+
+
+def foot(p, side, leg, shoe=False):
+    """Shape the arch and forefoot in the same coordinate frame as the shoe."""
+    sign = 1 if side == '.L' else -1
+    x = leg[0][0]
+    width = leg[0][3]/.038
+    length = 1+.14*getattr(p,'foot_length',0)
+    bone = 'foot'+side
+    if shoe:
+        pad = p.ease
+        profile = [
+            (.002,-.074,.06,.143),(.014,-.074,.061,.144),
+            (.018,-.074,.059,.142),(.046,-.074,.059,.141),
+            (.066,-.073,.057,.133),(.081,-.052,.055,.112),
+            (.108,-.017,.049,.074),(.127,0,.046,.055)]
+        rows = [(x,y*length,z,a*width+pad,b*length+pad,bone) for z,y,a,b in profile]
+        verts,faces,groups = surface(rows,True,max(32,p.detail))
+        # A rounded rectangular toe box allows room for the big and little toes.
+        for i,(vx,vy,vz) in enumerate(verts):
+            if vy < -.12*length:
+                widen = 1+.38*min(1,(-vy/length-.12)/.066)
+                verts[i] = (x+(vx-x)*widen,vy,vz)
+        yield 'Shoes','Shoes',(verts,faces[:-1],groups)
+        return
+    profile = [(.009,-.056,.041,.108),(.015,-.056,.049,.115),
+               (.032,-.055,.051,.117),(.05,-.05,.048,.11),
+               (.069,-.026,.043,.083),(.086,-.008,.04,.058),
+               (.108,0,.038,.044)]
+    rows = [(x,y*length,z,a*width,b*length,bone) for z,y,a,b in profile]
+    count = max(20,p.detail)
+    vertices, faces, groups = surface(rows+leg[1:],True,count)
+    for i in range(len(profile)*count):
+        vx,vy,vz = vertices[i]
+        # Broaden the ball of the foot and lift the medial arch.
+        forward = -vy/length
+        offset = (vx-x)*(1+.32*exp(-((forward-.135)/.045)**2))
+        arch = max(0,-sign*offset/.05)*exp(-((forward-.055)/.04)**2)
+        vertices[i] = (x+offset,vy,vz+.014*arch*max(0,1-vz/.065))
+    yield 'Leg'+side,'Skin',(vertices,faces,groups)
+    for i,(dx,tip,r) in enumerate([(-.034,.197,.013),(-.011,.196,.010),
+                                  (.008,.189,.009),(.025,.179,.008),(.04,.165,.007)]):
+        start = .125 if i<4 else .114
+        rows = [(x+sign*dx*width, .024, (start+(tip-start)*t)*length,
+                 r*width*f,r*f,bone) for t,f in [(0,.6),(.35,1),(.7,.94),(.9,.8),(.98,.47),(1,.18)]]
+        vs,fs,gs = surface(rows,True,max(8,p.detail//2))
+        # Rotate the longitudinal axis from +Z to -Y.
+        yield 'Toe'+str(i+1)+side,'Skin',([(a,-c,b) for a,b,c in vs],fs,gs)
+
+
 def geometry(p, items, reference=False):
     parts = {name:rows for name,rows,_ in anatomy(p)}
     bones = parts.pop('Bones')
     for name,rows in parts.items():
         if not reference and name=='Torso':
             yield 'Core','Skin',core(p,rows)
-        elif reference or name!='Neck':
+        elif not reference and name.startswith('Arm'):
+            yield from hand(p,name[-2:],rows)
+        elif not reference and name.startswith('Leg'):
+            yield from foot(p,name[-2:],rows)
+        elif reference:
             yield name,'Skin',surface(rows,True,p.detail)
     def shell(name,part,sl,pad,depth=0):
         rows = [(x,y,z,a+pad,b+pad+depth,k) for x,y,z,a,b,k in parts[part][sl]]
@@ -211,8 +293,7 @@ def geometry(p, items, reference=False):
                 if name=='Trousers':
                     yield shell(name,'Leg'+side,slice(1,None),.009+pad)
                 else:
-                    rows = [(x,y,z*1.16-.007,a+.01+pad,b+.012+pad,k) for x,y,z,a,b,k in parts['Foot'+side]]
-                    yield name,name,surface(rows,True,p.detail)
+                    yield from foot(p,side,parts['Leg'+side],shoe=True)
             if name=='Trousers':
                 yield shell(name,'Torso',slice(0,3),.008+pad)
     def oval(label,mat,x,y,z,a,b,c):
