@@ -1,12 +1,12 @@
 # FIGDEN Character Studio
 
-A procedural, stylized human builder for Blender. Version 0.5.0 is an experimental release. All geometry is generated locally. No external models, MPFB installation or downloads are required.
+A procedural, stylized human builder for Blender. Version 0.6.0 is an experimental release. All geometry is generated locally. No external models, MPFB installation or downloads are required.
 
 ## Installation
 
 Running `python3 package.py` verifies and replaces the current installer, then removes older versioned FIGDEN installer ZIPs in the repository root. Move any old releases you want to archive outside that directory before building.
 
-1. Download figden_character_studio_v0.5.0.zip or run `python package.py` from the extracted repository. The GitHub source archive itself is not the installer.
+1. Download figden_character_studio_v0.6.0.zip or run `python package.py` from the extracted repository. The GitHub source archive itself is not the installer.
 2. In Blender, open Edit → Preferences → Add-ons → menu → Install from Disk. Select the installer ZIP and enable FIGDEN Character Studio. It uses Blender's legacy add-on layout.
 3. In Object Mode, press N in the 3D Viewport and choose FIGDEN. New character creates a rig at the 3D cursor. Frame the selection with keypad period. Use Material Preview to see shading.
 
@@ -35,7 +35,7 @@ The default outfit is a shirt, trousers and shoes. Try a dress with Bob and earr
 
 ## Animation and delivery
 
-The built-in 16-bone rig blends weights across elbows, wrists, knees and ankles. For a control rig, enable Rigify and select the original in Object Mode. In Rigging choose **Create bound Rigify copy**. An independent mesh copy appears 1.5 scene units along world X for unparented characters. Select the new rig in Pose Mode and animate its controls. The copy starts from rest and does not inherit animation or future edits. Repeating this command creates another copy in the same position. The separate metarig button is for advanced manual fitting only.
+The built-in 44-bone rig blends weights across elbows, wrists, knees and ankles. For a control rig, enable Rigify and select the original in Object Mode. In Rigging choose **Create bound Rigify copy**. An independent mesh copy appears 1.5 scene units along world X for unparented characters. Select the new rig in Pose Mode and animate its controls. The copy starts from rest and does not inherit animation or future edits. Repeating this command creates another copy in the same position. The separate metarig button is for advanced manual fitting only.
 
 Return to Object Mode and select the control rig or one of its bound meshes to export the copy. The original is still editable using Update selected. Materials are shared until the original is rebuilt. Finish fitting before animating. Blended weights reduce joint discontinuities but do not prevent intersections. Custom bones or modified group names are unsupported.
 
@@ -56,7 +56,7 @@ The base consists of overlapping mesh parts with simplified anatomy and hands. T
 
 Original code and bundled procedural assets released under GPL-3.0-or-later. See LICENSE. No MPFB code or assets are included.
 
-## Version 0.5.0
+## Version 0.4.0
 
 A continuous torso, neck and head surface carries cheek contours, eye sockets and a shaped nose. Curved brows, eyelash strips and lip surfaces follow facial settings. The wardrobe now has folded hems, raised necklines and tapered sleeve tops. The skin shader combines procedural pigment variation with fine bump. Base color exports can differ from Blender's procedural shading.
 
@@ -72,4 +72,14 @@ This writes studio.png with Cycles and the default character.
 
 The arm continues through the wrist to the palm, and the leg continues through the ankle to the foot. Each side has four fingers, a thumb and five toes. Use Body or Live body and face preview to adjust Finger Spread, Finger Curl and Foot Length. Foot length changes the bundled shoes too. Untick Shoes in Clothing and update to see the toes. Older presets start at zero for the three new controls.
 
-Finger curl is a modeling adjustment. The fingers move together with the hand bone, and toes follow the foot bone. Digits are separate intersecting surfaces. The original reference geometry is retained for garment binding. Inspect custom gloves and footwear manually after editing the extremities.
+Finger curl is a modeling adjustment. Toes follow the foot bone. Digits are separate intersecting surfaces. The original reference geometry is retained for garment binding. Inspect custom gloves and footwear manually after editing the extremities.
+
+## Version 0.6.0 • Finger animation
+
+Select the original rig or a FIGDEN animation copy in Object Mode. Open Rigging → Hand poses. Choose Left, Right or Both, then Rest, Relaxed, Grip, Point, Victory or Custom. Custom sets the amount of bend for each digit. Apply hand pose changes the current pose without adding keys. Apply and key hand pose records rotation keys on all finger joints of the chosen hand or hands at the current frame. Existing finger rotation keys on that frame may be replaced.
+
+For a simple grip animation, key Rest at frame 1 and Grip at frame 12. Scrub between frames. Hand Rest clears finger rotations only. The Body tab's Finger Curl slider adjusts the underlying mesh and rest shape. Extreme values combined with a grip can cause clipping.
+
+The original armature has 28 finger bones in addition to its 16 main bones. Each thumb has two joints and each other finger has three. In Pose Mode, edit individual bones such as finger_index.02.L. The bound Rigify copy adds a FIGDEN Fingers collection with DEF- prefixed forward kinematics bones. Regenerating the Rigify rig separately can remove these additions.
+
+For old files, save a backup, select the original, choose Read selected settings and Update selected. Recreate the animation copy to add finger bones. This does not transfer animation from old copies. Custom gloves still use the older garment reference and may need manual finger weights.

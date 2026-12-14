@@ -37,3 +37,7 @@ Blender 4.3.2 Linux. The all-assets test now expects 20 skinned meshes including
 ## 0.5.0 hands and feet
 
 The regression suite checks for exactly one of each named digit on both sides, hand and foot group assignments, shoe tip clearance and length changes at minimum, neutral and maximum settings. It also checks neutral defaults for older presets. Shoe tip checks compare longitudinal extent only and cannot rule out side clipping or intersections in motion. Default bare hands and feet were visually inspected using Cycles in Blender 4.3.2 on Linux.
+
+## 0.6.0 finger animation
+
+Blender 4.3.2 Linux. The suite exercises ten independent digit bends on each of the original and bound Rigify armatures. Evaluated vertex changes must be nonempty and confined to the selected digit. It checks return to rest, all 28 finger joints in the exported Rigify GLB skin, and left-hand Rest and Grip rotation keys at frames 1 and 12. Point, Victory and Grip were rendered with Cycles for visual inspection. No external animation player or macOS run was performed for this release.

@@ -47,7 +47,13 @@ def anatomy(p):
         u,v,h = [n+side for n in ('upper_arm','forearm','hand')]
         bones[u]=((x,0,1.38),(x+s*.11,0,1.12),'chest')
         bones[v]=(bones[u][1],(x+s*.18,-.035,.88),u)
-        bones[h]=(bones[v][1],(x+s*.205,-.055,.71),v)
+        bones[h]=(bones[v][1],(x+s*.198,-.046,.792),v)
+        for label, rows, joints in digit_profiles(p,side,x+s*.18):
+            parent = h
+            for n,(start,end) in enumerate(zip(joints,joints[1:]),1):
+                name = digit_name(label,n,side)
+                bones[name] = (rows[start][:3],rows[end][:3],parent)
+                parent = name
         yield 'Arm'+side,[(x+s*dx,y,z,r*w,r*w*1.11,k) for z,dx,y,r,k in [
             (.86,.18,-.035,.027,v),(.96,.16,-.02,.038,v),(1.04,.135,-.01,.05,v),
             (1.12,.11,0,.044,v),(1.17,.09,0,.048,u),(1.26,.058,0,.06+.013*p.muscle,u),
@@ -179,13 +185,29 @@ def hand(p, side, arm):
     sign = 1 if side == '.L' else -1
     x = arm[0][0]
     bone = 'hand'+side
-    spread = getattr(p, 'finger_spread', 0)
-    curl = getattr(p, 'finger_curl', 0)
     palm = [(x+sign*dx, y, z, a, b, bone) for dx,y,z,a,b in [
         (.02,-.046,.776,.012,.033),(.019,-.045,.787,.018,.043),
         (.015,-.043,.812,.022,.046),(.008,-.04,.84,.022,.036)]]
     yield 'Arm'+side, 'Skin', surface(palm+arm, True, p.detail)
     resolution = max(8,p.detail//2)
+    for label, rows, joints in digit_profiles(p,side,x):
+        bound = []
+        for index, row in enumerate(rows):
+            segment = next(n for n in range(1,len(joints)) if index>=joints[n])
+            bound.append((*row[:5],digit_name(label,segment,side)))
+        yield label+side,'Skin',surface(bound,True,resolution)
+
+
+def digit_name(label, segment, side):
+    return f"finger_{label.lower()}.{segment:02d}{side}"
+
+
+def digit_profiles(p,side,x):
+    """Use the same ring centers for the skeleton and the visible surface."""
+    sign = 1 if side == '.L' else -1
+    bone = 'hand'+side
+    spread = getattr(p, 'finger_spread', 0)
+    curl = getattr(p, 'finger_curl', 0)
     for i,(label,length,radius) in enumerate([
             ('Index',.081,.0097),('Middle',.089,.0101),
             ('Ring',.083,.0093),('Little',.067,.0081)]):
@@ -196,12 +218,12 @@ def hand(p, side, arm):
             dx = .018+.015*t-(.008+.023*curl)*t*t
             z = .792-length*t+.011*max(0,curl)*t*t
             rows.append((x+sign*dx,y,z,r*radius,r*radius,bone))
-        yield label+side,'Skin',surface(rows,True,resolution)
+        yield label, rows, (9,6,4,0)
     rows = [(x+sign*dx,y,z,r,r,bone) for dx,y,z,r in [
         (-.016,-.112,.758,.003),(-.016,-.111,.761,.008),
         (-.014,-.108,.771,.01),(-.012,-.101,.787,.011),
         (-.01,-.091,.802,.013),(-.005,-.077,.821,.016),(.004,-.061,.838,.011)]]
-    yield 'Thumb'+side,'Skin',surface(rows,True,resolution)
+    yield 'Thumb', rows, (6,3,0)
 
 
 def foot(p, side, leg, shoe=False):

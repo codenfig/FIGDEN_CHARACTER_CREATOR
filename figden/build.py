@@ -121,6 +121,8 @@ def build(context,p,rig,preset):
             bone.tail = Vector(end)*scale
             if parent:
                 bone.parent = edits[parent]
+                if parent.startswith('finger_'):
+                    bone.use_connect = True
     finally:
         bpy.ops.object.mode_set(mode='OBJECT')
     for obj, groups in parts:
@@ -177,6 +179,18 @@ def metarig(context,rig):
 
 def joint_weights(name, z, rig):
     """Blend across limb joints using the same height bands for skin and cloth."""
+    if name.startswith('finger_'):
+        bone = rig.data.bones[name]
+        # Crossfade adjacent phalanges at each joint.
+        for a,b in [(bone.parent,bone)] + [(bone,c) for c in bone.children]:
+            if not a.name.startswith('finger_'):
+                continue
+            radius = .25*min(a.length,b.length)
+            dz = z-b.head_local.z
+            if abs(dz)<radius:
+                t = .5+.5*dz/radius
+                return [(a.name,t),(b.name,1-t)]
+        return [(name,1.)]
     if name.endswith(('.L', '.R')):
         side = name[-2:]
         for chain in (('upper_arm', 'forearm', 'hand'), ('thigh', 'shin', 'foot')):
@@ -228,6 +242,7 @@ def rigify_copy(context, source):
     control.matrix_world = meta.matrix_world.copy()
     control['figden_animation'] = True
     context.view_layer.update()
+    add_rigify_fingers(context,source,control)
     parts = [o for o in source.children if o.get('figden_part')]
     prepared = []
     for part in parts:
@@ -257,3 +272,64 @@ def rigify_copy(context, source):
         obj.modifiers.new('Rigify', 'ARMATURE').object = control
     select(context, control)
     return control
+
+
+def add_rigify_fingers(context, source, control):
+    """Add visible FK deform chains to the generated Basic Human armature."""
+    fingers = [b for b in source.data.bones if b.name.startswith('finger_')]
+    if not fingers:
+        return
+    select(context,control)
+    collection = control.data.collections.new('FIGDEN Fingers')
+    bpy.ops.object.mode_set(mode='EDIT')
+    try:
+        edits = control.data.edit_bones
+        for ref in fingers:
+            bone = edits.new('DEF-'+ref.name)
+            bone.head, bone.tail = ref.head_local, ref.tail_local
+            bone.parent = edits['DEF-'+ref.parent.name]
+            bone.use_connect = ref.use_connect
+            bone.use_deform = True
+            collection.assign(bone)
+    finally:
+        bpy.ops.object.mode_set(mode='OBJECT')
+
+
+GESTURES = {
+    'Rest': (0,0,0,0,0),
+    'Relaxed': (.15,.16,.22,.28,.33),
+    'Grip': (.85,.91,.95,.95,.94),
+    'Point': (.55,0,.88,.91,.94),
+    'Victory': (.55,0,0,.9,.92),
+}
+
+
+def pose_hand(rig,p,key=False):
+    """Pose only the selected hand chains in their own rest frames."""
+    digits = ('thumb','index','middle','ring','little')
+    curls = GESTURES.get(p.gesture) or tuple(getattr(p,'bend_'+d) for d in digits)
+    prefix = 'DEF-' if rig.get('figden_animation') else ''
+    changes = []
+    for side,sign,label in [('.L',1,'Left'),('.R',-1,'Right')]:
+        if p.hand_side not in ('Both',label):
+            continue
+        for digit,amount in zip(digits,curls):
+            angles = (.6,.8) if digit=='thumb' else (.95,1.36,.84)
+            for n,angle in enumerate(angles,1):
+                bone = rig.pose.bones.get(f'{prefix}finger_{digit}.{n:02d}{side}')
+                if not bone:
+                    raise ValueError('Update the original character and recreate any pre-0.6 Rigify copy')
+                spread = 0
+                if p.gesture=='Victory' and n==1:
+                    spread = {'index':-.16,'middle':.16}.get(digit,0)
+                if digit=='thumb':
+                    rotation = Euler((angle*amount,sign*.2*amount,0))
+                else:
+                    rotation = Euler((spread,sign*angle*amount,0))
+                rest = bone.bone.matrix_local.to_3x3()
+                changes.append((bone,(rest.inverted() @ rotation.to_matrix() @ rest).to_quaternion()))
+    for bone,rotation in changes:
+        bone.rotation_mode = 'QUATERNION'
+        bone.rotation_quaternion = rotation
+        if key:
+            bone.keyframe_insert(data_path='rotation_quaternion',group=bone.name)

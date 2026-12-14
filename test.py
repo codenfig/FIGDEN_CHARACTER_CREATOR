@@ -53,6 +53,33 @@ for ob in parts.values():
 def coords(obj):
     evaluated = obj.evaluated_get(bpy.context.evaluated_depsgraph_get())
     return [v.co.copy() for v in evaluated.data.vertices]
+def verify_digits(armature,skin,prefix):
+    figden.select(bpy.context,armature)
+    assert sum(b.name.startswith(prefix+'finger_') for b in armature.data.bones)==28
+    original=coords(skin)
+    for side,label in [('.L','Left'),('.R','Right')]:
+        p.hand_side=label
+        for digit in figden.DIGITS:
+            p.gesture='Custom'
+            for d in figden.DIGITS:
+                setattr(p,'bend_'+d,float(d==digit))
+            act('Hands')
+            changed={i for i,(a,b) in enumerate(zip(original,coords(skin))) if (a-b).length>1e-5}
+            allowed={v.index for v in skin.data.vertices if any(
+                skin.vertex_groups[g.group].name.startswith(prefix+'finger_'+digit+'.')
+                and skin.vertex_groups[g.group].name.endswith(side) for g in v.groups)}
+            assert changed and changed<=allowed,(prefix,digit,side,len(changed-allowed))
+            p.gesture='Rest'
+            act('Hands')
+    p.hand_side='Both'
+    for gesture in ('Grip','Point','Victory','Relaxed','Rest'):
+        p.gesture=gesture
+        act('Hands')
+    assert max((a-b).length for a,b in zip(original,coords(skin)))<1e-5
+
+
+verify_digits(rig,next(o for o in rig.children if o['figden_part']=='Skin'),'')
+verify_digits(control,parts['Skin'],'DEF-')
 before = {k:coords(parts[k]) for k in ['Skin','Shirt','Jacket','Custom','Shoes']}
 control.pose.bones['hand_ik.R'].location.z += .25
 bpy.context.view_layer.update()
@@ -71,6 +98,8 @@ with tempfile.TemporaryDirectory() as d:
         data=json.loads(stream.read(size))
         assert len(data["meshes"])==20 and data["skins"]
         assert sum("skin" in n for n in data["nodes"])==20
+        names={data["nodes"][i]["name"] for skin in data["skins"] for i in skin["joints"]}
+        assert sum(n.startswith("DEF-finger_") for n in names)==28
 figden.select(bpy.context,rig)
 act("Update")
 assert all(ob.modifiers[0].object==control for ob in parts.values())
@@ -120,7 +149,10 @@ for value in (-1.,0.,1.):
             name = digit+side
             assert labels.count(name)==1
             groups = shapes[labels.index(name)][2][2]
-            assert set(groups)=={('foot' if digit.startswith('Toe') else 'hand')+side}
+            if digit.startswith('Toe'):
+                assert set(groups)=={'foot'+side}
+            else:
+                assert len(groups)==(2 if digit=='Thumb' else 3)
     shoe_tip = min(v[1] for _,mat,(vs,_,_) in shapes if mat=='Shoes' for v in vs)
     toe_tip = min(v[1] for name,_,(vs,_,_) in shapes if name.startswith('Toe') for v in vs)
     assert shoe_tip < toe_tip-.01
@@ -137,5 +169,20 @@ act("Update")
 iris=next(o for o in rig.children if o["figden_part"]=="Iris")
 assert abs(iris.active_material.diffuse_color[1]-.25)<.001
 assert json.loads(rig["preset"])["variation"]==.5
+# Evaluate two keyed gestures at their frame positions.
+figden.select(bpy.context,control)
+p.hand_side='Left'
+p.gesture='Rest'
+bpy.context.scene.frame_set(1)
+act('KeyHands')
+p.gesture='Grip'
+bpy.context.scene.frame_set(12)
+act('KeyHands')
+joint=control.pose.bones['DEF-finger_index.01.L']
+bpy.context.scene.frame_set(1)
+assert joint.rotation_quaternion.angle<.001
+bpy.context.scene.frame_set(12)
+assert joint.rotation_quaternion.angle>.5
+assert control.pose.bones['DEF-finger_index.01.R'].rotation_quaternion.angle<.001
 figden.unregister()
 print('PASS')
