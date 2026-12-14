@@ -1,12 +1,12 @@
 # FIGDEN Character Studio
 
-A procedural, stylized human builder for Blender. Version 0.12.0 is an experimental release. All geometry is generated locally. No external models, MPFB installation or downloads are required.
+A procedural, stylized human builder for Blender. Version 0.13.0 is an experimental release. All geometry is generated locally. No external models, MPFB installation or downloads are required.
 
 ## Installation
 
 Running `python3 package.py` verifies and replaces the current installer, then removes older versioned FIGDEN installer ZIPs in the repository root. Move any old releases you want to archive outside that directory before building.
 
-1. Download figden_character_studio_v0.12.0.zip or run `python package.py` from the extracted repository. The GitHub source archive itself is not the installer.
+1. Download figden_character_studio_v0.13.0.zip or run `python package.py` from the extracted repository. The GitHub source archive itself is not the installer.
 2. In Blender, open Edit → Preferences → Add-ons → menu → Install from Disk. Select the installer ZIP and enable FIGDEN Character Studio. It uses Blender's legacy add-on layout.
 3. In Object Mode, press N in the 3D Viewport and choose FIGDEN. New character creates a rig at the 3D cursor. Frame the selection with keypad period. Use Material Preview to see shading.
 
@@ -154,3 +154,11 @@ To reproduce the facial comparison in a new background session, run `blender -b 
 Open FIGDEN → Library, leave the folder blank and click **Refresh library**. Choose Amani, Baraka, Juma or Neema, then use **New character** or **Update selected** in Character. Loading a character replaces the current panel settings. Save any edits first.
 
 Select your own folder and refresh to browse local JSON presets. Search matches filenames and category folders. Filter by type and use the page control for more than eight results. Refresh after changing files. A matching PNG supplies the preview. See ASSETS.md for garment slots and fitting.
+
+## Version 0.13.0 • Checking clothing fit
+
+Select the original FIGDEN character and open Clothing. Click **Check outfit intersections** to count intersecting polygon pairs between skin and garments and between garments in the current pose. The last report is a snapshot. Run it again after moving the character or changing frames.
+
+Choose a garment under **Edit** and click **Suggest layer clearance**. First use **Read selected settings** to discard pending edits or **Update selected** to apply them. The tool tests increased clearances on a temporary copy and sets the slider only if a trial reduces the total pair count for that garment. Review the slider, click **Update selected**, then check again. Use this before creating a Rigify copy.
+
+A lower count can still leave visible clipping. Look at the silhouette and seams before accepting a large gap. The test counts surface crossings, so touching faces can count and fully enclosed geometry can go undetected. Accessories, hair and self-intersections are excluded. It does not simulate fabric.

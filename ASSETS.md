@@ -38,3 +38,7 @@ Save character or asset JSON in a folder or one level below it. For example, pla
 Pick Custom, Custom 2, Custom 3 or Custom 4 before binding or importing a custom asset. Save asset writes the item selected in Edit. Importing it replaces the target binding. Built-in styles keep their original item names. Older characters use the first slot. Disable a garment and update to remove it from the character while retaining its binding.
 
 Adjust Layer clearance to move the garment along its mesh normals by up to 35 mm at reference scale. Check normal direction and test poses. Clearance cannot resolve every intersection or simulate cloth.
+
+## Checking a fitted asset
+
+Use consistent outward normals. Check the garment in rest and bent poses. Suggest layer clearance samples increases of 1, 2, 4, 6, 9, 13, 18, 25 and 35 mm, stopping at the 35 mm total limit or zero intersecting face pairs. Trials use current normals, so rebuilding from a previously offset garment may differ. Dense meshes can slow these tests. Adjust the source mesh and rebind if offsets distort the silhouette.

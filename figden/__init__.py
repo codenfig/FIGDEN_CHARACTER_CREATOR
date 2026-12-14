@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 bl_info = {
     "name": "FIGDEN Character Studio", "author": "FIGDEN contributors",
-    "version": (0, 12, 0), "blender": (4, 2, 0),
+    "version": (0, 13, 0), "blender": (4, 2, 0),
     "location": "View3D > Sidebar > FIGDEN", "category": "Add Mesh"
 }
 import bpy
@@ -9,7 +9,7 @@ import bpy.utils.previews
 import json
 import base64
 import zlib
-from . import garment, thumbs, uv, face, sculpt, catalog
+from . import garment, thumbs, uv, face, sculpt, catalog, fitcheck
 import random
 from pathlib import Path
 from bpy.props import (StringProperty, BoolProperty, FloatProperty, FloatVectorProperty,
@@ -66,6 +66,7 @@ class FigSettings(bpy.types.PropertyGroup):
     outfit: choices(list(OUTFITS))
     query: StringProperty(name='Search')
     category: choices(['All','Clothing','Accessories'])
+    fit_report: StringProperty(options={"SKIP_SAVE"})
     selected: choices(['Shirt']+[s for s in ASSETS if s!='Shirt'])
     custom: StringProperty()
     slot: choices(SLOTS)
@@ -218,6 +219,13 @@ class FIGDEN_OT_action(bpy.types.Operator):
         try:
             if a in ('Update','Read character','Pose','Rigify','Animate','Export','Hands','KeyHands','Face pose','Key face') and not rig:
                 raise ValueError('Select a FIGDEN rig or generated mesh')
+            if a in ('Check fit','Suggest gap'):
+                if not rig:
+                    raise ValueError('Select a generated character')
+                lines = (fitcheck.check(context,rig) if a=='Check fit' else
+                         fitcheck.suggest(context,rig,p,before))
+                p.fit_report = '\n'.join([f'{rig.name} · frame {context.scene.frame_current}']+lines)
+                return {'FINISHED'}
             if a=='Scan':
                 skipped = catalog.scan(p,icons)
                 self.report({'INFO'},f'{len(p.entries)} records, {skipped} skipped')
@@ -253,6 +261,7 @@ class FIGDEN_OT_action(bpy.types.Operator):
                 p.skin = random.choice([(.18,.063,.033),(.6,.34,.2),(.085,.029,.016),(.39,.165,.085)])
             elif a in ('Create','Update'):
                 build(context,p,rig if a=='Update' else None,dump(p))
+                p.fit_report = ''
             elif a=='Read character':
                 restore(p,json.loads(rig['preset']))
             elif a=='Bind':
@@ -473,6 +482,12 @@ class FIGDEN_PT_panel(bpy.types.Panel):
                 button(ui,'Reset','Initialize wardrobe')
                 return
             if tab=='Clothing':
+                box = ui.box()
+                button(box,'Check fit','Check outfit intersections')
+                if p.fit_report:
+                    box.label(text='Last check · face pairs')
+                    for line in p.fit_report.splitlines():
+                        box.label(text=line)
                 ui.prop(p,'outfit')
                 button(ui,'Outfit','Select outfit')
                 ui.prop(p,'category',text='')
@@ -508,6 +523,7 @@ class FIGDEN_PT_panel(bpy.types.Panel):
             if ASSETS[item.name]=='Clothing':
                 ui.prop(item,'fabric')
                 ui.prop(item,'clearance',slider=True)
+                button(ui,'Suggest gap','Suggest layer clearance')
             ui.prop(item,'size')
             ui.prop(item,'offset')
             row = ui.row()
