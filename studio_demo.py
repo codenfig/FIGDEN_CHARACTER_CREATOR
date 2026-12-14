@@ -7,6 +7,26 @@ bpy.ops.object.select_all(action='SELECT')
 bpy.ops.object.delete()
 assert bpy.ops.figden.action(action='Create')=={'FINISHED'}
 rig=bpy.context.object
+p=bpy.context.scene.figden
+p.skin_size='2048'
+p.variation=.52
+p.spacing=-.4
+p.eyes=-.35
+p.brow=-.34
+p.iris_size=.92
+p.pupil_size=1.2
+p.cheekbones=.36
+p.chin=.15
+p.bridge=.12
+p.iris=(.055,.115,.085)
+p.items['Crop'].volume=.73
+p.items['Crop'].texture=.85
+assert bpy.ops.figden.action(action='Make skin')=={'FINISHED'}
+assert bpy.ops.figden.action(action='Update')=={'FINISHED'}
+p.face_pose='Custom'
+p.grin=.47
+p.lift_brows=.12
+assert bpy.ops.figden.action(action='Face pose')=={'FINISHED'}
 rig.name='FIGDEN Studio'
 rig.data.display_type='STICK'
 sc=bpy.context.scene
@@ -29,7 +49,7 @@ sc.camera=bpy.context.object
 sc.camera.rotation_euler=(focus-sc.camera.location).to_track_quat('-Z','Y').to_euler()
 sc.camera.data.type='ORTHO'
 sc.camera.data.ortho_scale=.46
-sc.render.filepath='//FIGDEN_Portrait.png'
+sc.render.filepath='//FIGDEN_Study.png'
 figden.select(bpy.context,rig)
 for area in bpy.context.screen.areas:
     if area.type=='VIEW_3D':
@@ -37,7 +57,7 @@ for area in bpy.context.screen.areas:
         space.shading.color_type='MATERIAL'
         space.overlay.show_overlays=False
         space.region_3d.view_perspective='CAMERA'
-path=os.path.abspath('FIGDEN_Studio_Character.blend')
+path=os.path.abspath('FIGDEN_Realism_Study.blend')
 bpy.ops.wm.save_as_mainfile(filepath=path,compress=True)
 bpy.ops.wm.open_mainfile(filepath=path)
 rig=bpy.data.objects['FIGDEN Studio']

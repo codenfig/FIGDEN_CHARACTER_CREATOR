@@ -39,6 +39,8 @@ def create(context, rig, resolution):
         context.collection.objects.link(obj)
         obj.matrix_world = source.matrix_world.copy()
         obj.location += Vector((1.5,0,0))
+        if mesh.shape_keys:
+            obj.shape_key_clear()
         obj.vertex_groups.clear()
         mesh.materials.clear()
         for uv in list(mesh.uv_layers):

@@ -4,7 +4,7 @@ from . import garment, uv, face, controls, density
 from mathutils import Vector, Euler
 from .model import anatomy, geometry, ASSETS, STYLES, SLOTS
 
-COLORS = dict(Enamel=(.79,.71,.58), Tongue=(.33,.046,.055), Iris=(.12,.048,.018), White=(.92,.91,.84), Dark=(.014,.008,.005), Lip=(.34,.055,.053))
+COLORS = dict(Enamel=(.79,.71,.58), Tongue=(.33,.046,.055), Iris=(.12,.048,.018), White=(.71,.68,.61), Dark=(.014,.008,.005), Lip=(.31,.069,.06))
 
 
 FABRICS = {
@@ -170,13 +170,20 @@ def generate(p,animated=False):
         if key in custom_uv:
             uv.apply(mesh,custom_uv[key])
         else:
-            uv.apply(mesh,uv.pack(islands[key]))
+            packed = uv.pack(islands[key])
+            uv.apply(mesh,packed)
+            if key=='Skin':
+                # The core is first. Subdivision later turns all end caps into quads.
+                u,v = zip(*packed[:len(islands[key][0][1])])
+                atlas = (min(u),min(v),max(u),max(v))
         mesh.polygons.foreach_set('use_smooth',[True]*len(faces))
         fabric = getattr(active.get(key),'fabric','Default')
         texture = getattr(active.get(key),'texture',.6)
         mesh.materials.append(material(key,colors[key],p,fabric,texture))
         obj = bpy.data.objects.new('FIGDEN '+key,mesh)
         obj['figden_part'] = key
+        if key=='Skin':
+            obj['figden_core_uv'] = atlas
         if animated:
             face.add_keys(obj,regions.get(key,()),scale,p)
         yield obj, groups
@@ -234,6 +241,7 @@ def build(context,p,rig,preset):
                     group.add([i],weight,'REPLACE')
         if obj['figden_part']=='Skin':
             density.refine(context,obj,{'Standard':0,'Medium':1,'High':2}[p.density])
+            face.skin_keys(obj,scale,p)
         obj.modifiers.new('Skeleton','ARMATURE').object = rig
     for obj in old:
         remove_part(obj)

@@ -95,3 +95,7 @@ On Blender 4.3.2 Linux, `blender -b --factory-startup --python-exit-code 1 -P co
 Blender 4.3.2 Linux measured 9,774, 39,536 and 158,144 skin faces at the default segment count. density_test.py passed for weights, UVs and exported geometry. Native pose, sculpt-copy and clearance tests passed. The revised sleeve shape made a 9 mm trial preferable in the undersized shirt example. The clearance test now explicitly sets 35 mm when testing the upper limit. The preview generator stages the complete thumbnail module before replacing it, so concurrent imports cannot read a partial file.
 
 Run studio_demo.py in a fresh background session to generate, save, reopen and render a 57-bone example. The portrait was inspected against the prior version with the same view. Close-up visual quality is subjective. Recheck custom skin maps and layered clothing. macOS Blender 4.5.16 and interactive sidebar use are unverified for this version.
+
+## 0.19.0
+
+Run `blender -b --factory-startup --python-exit-code 1 -P portrait_test.py` from the repository root. Blender 4.3.2 Linux passed the new portrait test for legacy setting defaults, facial proportions, core UV bounds, 2048 × 2048 image packing and shader assignment. Five skin expression keys moved facial vertices and returned to neutral independently on native and Rigify characters. The checks exclude interactive macOS use, cinematic realism, hair simulation and arbitrary combinations of extreme poses.

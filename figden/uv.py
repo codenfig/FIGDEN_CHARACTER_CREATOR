@@ -90,7 +90,7 @@ def layout(mesh,path):
         output.write('"/></svg>\n')
 
 
-def skin_image(mesh, settings):
+def skin_image(mesh, settings, bounds=None):
     """Create a packed, paintable sRGB base color with repeatable pigment variation."""
     import bpy
     import numpy as np
@@ -98,30 +98,40 @@ def skin_image(mesh, settings):
     layer = mesh.uv_layers.get('FIGDEN_UV')
     if not layer:
         raise ValueError('Update the original character first to create its UV map')
-    # The first island is the trunk and face. Determine its bounds from the
-    # generated quads rather than assuming a fixed location in the atlas.
-    corners = []
-    for face in mesh.polygons:
-        if face.loop_total != 4:
-            break
-        corners.extend(tuple(layer.data[i].uv) for i in face.loop_indices)
-    if not corners:
-        raise ValueError('Expected the generated skin topology')
-    lower = np.min(corners,axis=0)
-    upper = np.max(corners,axis=0)
-    size = 1024
+    if bounds is None:
+        # Preserve the original API for previously generated meshes.
+        coords = np.empty(len(layer.data)*2,dtype=np.float32)
+        layer.data.foreach_get('uv',coords)
+        coords = coords.reshape(-1,2)
+        lower,upper = coords.min(axis=0),coords.max(axis=0)
+    else:
+        lower,upper = bounds[:2],bounds[2:]
+    size = int(getattr(settings,'skin_size','1024'))
     rng = np.random.default_rng(408)
     axis = (np.arange(size,dtype=np.float32)+.5)/size
     u = (axis[None,:]-lower[0])/(upper[0]-lower[0])
     v = (axis[:,None]-lower[1])/(upper[1]-lower[1])
     grain = rng.standard_normal((size,size),dtype=np.float32)*.055
-    for frequency, amplitude in ((7,.12),(30,.07),(94,.05)):
+    # Blend noise fields sampled at multiple physical scales.
+    for count, amplitude in ((12,.09),(46,.062),(190,.043)):
+        grid = rng.standard_normal((count,count),dtype=np.float32)
+        pos = axis*(count-1)
+        lo = pos.astype(np.int32)
+        t = pos-lo
+        t = (t*t*(3-2*t)).astype(np.float32)
+        stripe = grid[:,lo]*(1-t)+grid[:,lo+1]*t
+        grain += amplitude*(stripe[lo]*(1-t[:,None])+stripe[lo+1]*t[:,None])
+    for frequency, amplitude in ((94,.012),):
         phase = rng.uniform(0,2*pi)
         grain += amplitude*np.sin(axis[:,None]*frequency*2*pi+phase)*np.cos(axis[None,:]*frequency*2*pi-phase)
     # Slightly warmer cheeks and a soft band of fine freckles across the nose.
     cheeks = np.exp(-((abs(u-.5)-.09)/.046)**2 - ((v-.73)/.043)**2)
     band = np.exp(-((u-.5)/.13)**4-((v-.735)/.025)**2)
-    flecks = rng.random((size,size)) < .105*band
+    flecks = (rng.random((size,size),dtype=np.float32) < .042*band).astype(np.float32)
+    for dim in (0,1):
+        flecks += .41*(np.roll(flecks,1,dim)+np.roll(flecks,-1,dim))
+    eyes = np.exp(-((abs(u-.5)-.064)/.037)**2-((v-.777)/.018)**2)
+    grain -= .23*eyes
     strength = settings.variation
     pixels = np.ones((size,size,4),dtype=np.float32)
     for channel, warmth in enumerate((.22,-.17,-.22)):

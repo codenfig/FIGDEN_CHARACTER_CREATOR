@@ -141,6 +141,18 @@ def core(p, torso):
         rows.append((0,y,z,a,b,'head'))
     count = max(48,4*p.detail)
     verts,faces,groups = surface(rows,True,count)
+    # Shape the clavicle, sternum and back along the existing UV rings.
+    for i in range(len(torso)*count):
+        x,y,z = verts[i]
+        if y<0:
+            clavicle = exp(-((z-1.407-.09*abs(x))/.021)**2)
+            chest = exp(-((abs(x)-.077)/.058)**2-((z-1.29)/.063)**2)
+            inset = exp(-(x/.023)**2-((z-1.366)/.07)**2)
+            y += .004*inset-.006*clavicle-.006*chest
+        else:
+            y += .008*exp(-((abs(x)-.08)/.048)**2-((z-1.36)/.086)**2)
+            y -= .006*exp(-(x/.022)**2-((z-1.22)/.22)**2)
+        verts[i] = x,y,z
     for i in range(len(torso)*count,len(verts)):
         x,y,z = verts[i]
         if y >= 0 or z < 1.51:
@@ -148,13 +160,13 @@ def core(p, torso):
         def relief(cx,cz,rx,rz):
             return exp(-((abs(x)-cx)/rx)**2-((z-cz)/rz)**2)
         depth = (.025+.006*p.nose)*relief(0,1.592,.012+.003*p.nose,.012)
-        depth += .014*relief(0,1.61,.010,.028)
+        depth += (.014+.005*getattr(p,"bridge",0))*relief(0,1.61,.010,.028)
         depth += .014*relief(.012,1.585,.006,.007)
-        depth += .008*relief(.049,1.599,.024,.021)
+        depth += (.009+.005*getattr(p,"cheekbones",0))*relief(.049,1.599,.024,.021)
         depth += .005*relief(.037,1.642,.03,.013)
         depth -= .004*relief(.037,1.623,.026,.013)
         depth += .004*relief(0,1.554,.031,.019)
-        depth += .004*relief(0,1.523,.024,.011)
+        depth += (.005+.005*getattr(p,"chin",0))*relief(0,1.523,.024,.011)
         depth -= .0018*relief(0,1.568,.004,.007)
         depth -= .0015*relief(.029,1.562,.007,.016)
         verts[i] = (x,y-depth,z)
@@ -180,7 +192,7 @@ def features(p,items,oval):
         x = u*.028*(1+.26*p.mouth)
         taper = (1.001-u*u)**.7
         arc = .009*smile*u*u+.0016*u*u-.00065*cos(2*pi*u)*taper
-        height = .006 if v<0 else .004+.002*exp(-((abs(u)-.3)/.22)**2)
+        height = .007 if v<0 else .0045+.002*exp(-((abs(u)-.3)/.22)**2)
         return (x,-.110+6*x*x-.004*(1-v*v)*taper-.0018*sin(pi*abs(v))*taper,1.555+arc+v*height*taper)
     yield 'Upper lip','Lip',ribbon(lambda u,v:lips(u,(v+1)/2),24,3)
     yield 'Lower lip','Lip',ribbon(lambda u,v:lips(u,(v-1)/2),24,3)
@@ -245,13 +257,13 @@ def features(p,items,oval):
                 yield 'Lid','Skin',ribbon(fold,32,8)
         def lid(u,v):
             x,y,z = eye(u,1)
-            return x,y-.0016,z+.0012*v*(1.01-u*u)**.4
+            return x,y-.0016,z+.00105*v*(1.01-u*u)**.4
         if blink or 'Lashes' in items:
             yield 'Lashes','Dark' if blink else 'Lashes',ribbon(lid,24,2)
         if 'Brows' in items:
             def brow(u,v):
                 x = center+.025*u
-                z = 1.642+.006*p.brow+.006*(1-(u-.18*s)**2)
+                z = 1.640+.006*p.brow+.006*(1-(u-.18*s)**2)
                 return x,-.114+5*x*x+.001*v*v,z+.0029*v*(1.01-u*u)**.58*(1-.42*s*u)
             yield 'Brows','Brows',ribbon(brow,24,2)
 
@@ -264,7 +276,16 @@ def hand(p, side, arm):
     palm = [(x+sign*dx, y, z, a, b, bone) for dx,y,z,a,b in [
         (.02,-.046,.776,.012,.033),(.019,-.045,.787,.018,.043),
         (.015,-.045,.812,.023,.045),(.008,-.04,.84,.022,.036)]]
-    yield 'Arm'+side, 'Skin', surface(palm+arm, True, p.detail)
+    vertices,faces,groups = surface(palm+arm,True,p.detail)
+    for i,(vx,vy,vz) in enumerate(vertices):
+        phase = 2*pi*(i%p.detail)/p.detail
+        biceps = exp(-((vz-1.25)/.087)**2)
+        elbow = exp(-((vz-1.12)/.044)**2)
+        wrist = exp(-((vz-.89)/.052)**2)
+        bulge = .009*(1+.5*p.muscle)*biceps*max(0,-sin(phase))**2
+        ridge = .009*elbow*max(0,sin(phase))**3
+        vertices[i] = vx+.003*wrist*cos(phase)**3,vy+ridge-bulge,vz
+    yield 'Arm'+side,'Skin',(vertices,faces,groups)
     resolution = max(8,p.detail//2)
     for label, rows, joints in digit_profiles(p,side,x):
         bound = []
@@ -339,6 +360,13 @@ def foot(p, side, leg, shoe=False):
         offset = (vx-x)*(1+.32*exp(-((forward-.135)/.045)**2))
         arch = max(0,-sign*offset/.05)*exp(-((forward-.055)/.04)**2)
         vertices[i] = (x+offset,vy,vz+.016*arch*max(0,1-vz/.065))
+    knee = leg[3][2]
+    for i in range(len(profile)*count,len(vertices)):
+        vx,vy,vz = vertices[i]
+        phase = 2*pi*(i%count)/count
+        patella = .009*exp(-((vz-knee)/.041)**2)*max(0,-sin(phase))**3
+        calf = .009*exp(-((vz-.30)/.072)**2)*max(0,sin(phase))**2
+        vertices[i] = vx,vy+calf-patella,vz
     yield 'Leg'+side,'Skin',(vertices,faces,groups)
     for i,(dx,tip,r) in enumerate([(-.034,.197,.013),(-.011,.196,.010),
                                   (.008,.189,.009),(.025,.179,.008),(.04,.165,.007)]):
@@ -382,14 +410,28 @@ def hair_detail(p, name, volume, texture):
             def lock(u,v):
                 t = (u+1)/2
                 a = angle-(.034+.035*min(1,t*10))*v+.93*t+.19*sin(pi*t)+.012*sin(8*t+i*2.42)
-                edge = 1.94+.20*sin(angle)-.175*front**4+.05*sin(i*2.31)+.1*cos(angle*4)+.05*cos(angle*7)
-                polar = edge*(1-t)+.06*t
+                edge = 1.94+.24*sin(angle)-.30*front**4+.07*sin(i*2.31)+.075*cos(angle*4)+.065*cos(angle*7)
+                part = exp(-((cos(angle)+.39)/.22)**2)*front
+                polar = (edge-.105*part)*(1-t)+.06*t
+                a += (.14*sin(3*angle)+.24*front)*sin(pi*t)
                 flute = .0009*texture*cos(v*14+i)
-                lift = (.004+.007*volume+.004*sin(i*1.75)+.009*front)*sin(pi*t)**.62
+                lift = (.004+.011*volume+.006*sin(i*1.75)+.019*front*(1-part))*sin(pi*t)**.62
                 radius = .104+lift+(.0014+flute)*(1-v*v)-.0015*v*v-.009*max(0,1-t*10)**2
                 return (radius*cos(a)*sin(polar),.004+1.11*radius*sin(a)*sin(polar),
                         1.677+1.07*radius*cos(polar)+.007*front*sin(pi*t))
             yield ribbon(lock,32,10)
+            # Tapered mesh strands follow each swept guide and remain exportable.
+            for j in range(5):
+                phase = i*7.21+j*1.78
+                def strand(u,v):
+                    t = (u+1)*.5
+                    lane = (j-2)*.31+.11*sin(phase+6*t)
+                    width = (.018+.016*texture)*(.06+sin(pi*t)**.56)
+                    x,y,z = lock(u,lane+v*width)
+                    rise = .001+.003*texture*(1+sin(phase+4*t))
+                    k = 1+rise*sin(pi*t)**.65/.11
+                    return x*k,.004+(y-.004)*k,1.677+(z-1.677)*k
+                yield ribbon(strand,22,1)
     elif name=='Afro':
         # Keep the lower front edge above the brows as volume increases.
         a = .123+.046*volume
@@ -607,7 +649,7 @@ def geometry(p, items, reference=False, neutral=False):
                 verts[i] = (x*scale,y*scale,1.65+(z-1.65)*scale)
             if name=='Crop':
                 for j,(x,y,z) in enumerate(verts):
-                    verts[j] = (.99*x,.99*y,1.675+.95*(z-1.675)+.004*max(0,1-(z-1.668)/.02)*max(0,-y/.11))
+                    verts[j] = (.99*x,.99*y,1.675+.95*(z-1.675)+.036*max(0,1-(z-1.668)/.03)*max(0,-y/.11)**3)
             yield name,name,cap
             yield oval(name,name,0,.063,1.65,.087,.055,.13 if name=='Bob' else .09)
             if name=='Bun':

@@ -1,12 +1,12 @@
 # FIGDEN Character Studio
 
-A procedural, stylized human builder for Blender. Version 0.18.0 is an experimental release. All geometry is generated locally. No external models, MPFB installation or downloads are required.
+A procedural, stylized human builder for Blender. Version 0.19.0 is an experimental release. All geometry is generated locally. No external models, MPFB installation or downloads are required.
 
 ## Installation
 
 Running `python3 package.py` verifies and replaces the current installer, then removes older versioned FIGDEN installer ZIPs in the repository root. Move any old releases you want to archive outside that directory before building.
 
-1. Download figden_character_studio_v0.18.0.zip or run `python package.py` from the extracted repository. The GitHub source archive itself is not the installer.
+1. Download figden_character_studio_v0.19.0.zip or run `python package.py` from the extracted repository. The GitHub source archive itself is not the installer.
 2. In Blender, open Edit → Preferences → Add-ons → menu → Install from Disk. Select the installer ZIP and enable FIGDEN Character Studio. It uses Blender's legacy add-on layout.
 3. In Object Mode, press N in the 3D Viewport and choose FIGDEN. New character creates a rig at the 3D cursor. Frame the selection with keypad period. Use Material Preview to see shading.
 
@@ -113,7 +113,7 @@ Run `blender -b --factory-startup -P hairstyles.py` from the project root to ren
 ## Version 0.9.0 • UVs and skin painting
 
 1. Select the original rig in Object Mode and read its settings. For a character from an earlier release, back up manual edits and click Update selected to generate UVs.
-2. In Skin, set the color and variation. Click Generate 1K skin image, then Update selected. This makes a new packed image in Blender. Save the .blend to retain it. Each generation creates a separate image to preserve previous paint work.
+2. In Skin, set the color and variation. Choose 1024 or 2048, click Generate packed skin image, then Update selected. This makes a new packed image in Blender. Save the .blend to retain it. Each generation creates a separate image to preserve previous paint work.
 3. In Texture Paint or the Image Editor, edit the chosen image. Export skin UV guide writes a 2048 × 2048 transparent SVG template for the current skin. Keep its guide lines on a separate layer and hide them before saving your color map.
 4. To use another map, open it in the Image Editor, choose it under Skin → Image and click Update selected. Use procedural color clears the selection. Apply with Update selected. Image color overrides procedural color and variation. Age still contributes pore bump. Roughness controls surface reflections.
 5. Export GLB to include the active base color image. The procedural bump and subsurface effect may look different outside Blender.
@@ -220,6 +220,15 @@ Render the five looks in order with `blender -b --factory-startup --python-exit-
 
 The head now uses a curved profile through the chin, jaw and cranium. The face adds shaped upper and lower lids, curved irises and pupils, inset ear folds, tapered brows and a contoured lip seam. The Crop style uses 84 swept hair locks. Basic shirt, jacket and hoodie sleeves have rounded shoulder caps. Choose Character → Body mesh → High, then create a character. Use Material Preview or Rendered mode to see the shading.
 
-To reproduce the studio portrait, run `blender -b --factory-startup --python-exit-code 1 -P studio_demo.py` from the repository root in a fresh process. This demo clears the starting scene and writes FIGDEN_Studio_Character.blend and FIGDEN_Portrait.png in the working directory. Back up previous demo files first. The saved scene opens in portrait camera view. Press Numpad 0 to leave the camera and Shift Alt Z to toggle overlays if needed.
+To reproduce the studio portrait, run `blender -b --factory-startup --python-exit-code 1 -P studio_demo.py` from the repository root in a fresh process. This demo clears the starting scene and writes FIGDEN_Realism_Study.blend and FIGDEN_Study.png in the working directory. Back up previous demo files first. The saved scene opens in portrait camera view. Press Numpad 0 to leave the camera and Shift Alt Z to toggle overlays if needed.
 
 Existing .blend characters retain their old geometry until rebuilt. Save a separate copy first, especially if you have custom textures, animation or hand-edited geometry. Create a new character from your saved settings to compare. Regenerate the UV guide and check any painted skin textures because the eyelids and ear patches change the UV layout. The face uses separate overlapping surfaces. Check close shots at extreme gaze, mouth and blink settings. Hair is stylized mesh geometry.
+
+## Version 0.19.0 • Expression and surface detail
+
+- **Body** has added contours at the clavicles, sternum, upper back, upper arms, wrists, elbows, kneecaps and calves. These refinements preserve the existing rig and garment anchors. Check fitted sleeves and tight trousers after rebuilding.
+- **Face** has Bridge, Cheekbones and Chin sliders. Use Update selected to rebuild an unanimated original. Under Facial animation, choose Custom and try Cheek Puff. Smile, Frown, JawOpen, BrowUp and CheekPuff now deform the skin itself. Key expressions separately from body poses. Dense skin morphs increase memory use and animated export size.
+- **Skin** offers packed 1024 and 2048 color images. Generate one on a newly built character, then click Update selected. Pigment detail includes cheek warmth, eye shading and freckling controlled by Skin variation. Save the .blend to retain images. For older scenes generate a fresh character from the saved settings first to get the correct UV bounds.
+- **Hair** includes 420 tapered mesh strands on the Crop hairstyle. Its texture and volume controls affect the sweep and surface detail. Strands follow the head and have no independent dynamics.
+
+The studio example uses a custom face, packed 2K skin and a partial smile. Use the camera view for the portrait. To inspect the rig, leave camera view and enable overlays. These are original stylized meshes. Individual skin patches, hair and facial details can intersect, particularly with extreme morph combinations. The mesh is not a scanned human or a continuous anatomical retopology.

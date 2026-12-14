@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 bl_info = {
     "name": "FIGDEN Character Studio", "author": "FIGDEN contributors",
-    "version": (0, 18, 0), "blender": (4, 2, 0),
+    "version": (0, 19, 0), "blender": (4, 2, 0),
     "location": "View3D > Sidebar > FIGDEN", "category": "Add Mesh"
 }
 import bpy
@@ -21,7 +21,8 @@ from .build import build, current, pose, metarig, select, rigify_copy, pose_hand
 TABS = ['Character','Body','Face','Skin','Clothing','Hair','Rigging','Export','Library']
 LIMBS = ['finger_spread','finger_curl','foot_length']
 BODY = ['weight','muscle','shoulders','chest','waist','hips','legs'] + LIMBS
-FACE = ['eyes','spacing','nose','jaw','mouth','brow']
+PORTRAIT = ['bridge','cheekbones','chin']
+FACE = ['eyes','spacing','nose','jaw','mouth','brow']+PORTRAIT
 FIELDS = ['density','iris_size','pupil_size','skin_image','skin_roughness','iris','variation','form','age','height','detail','skin','ease','expression']+BODY+FACE
 icons = None
 
@@ -61,6 +62,7 @@ class FigSettings(bpy.types.PropertyGroup):
     pupil_size: FloatProperty(name='Pupil size',min=.45,max=1.5,default=1)
     iris: FloatVectorProperty(name='Iris color', subtype='COLOR', min=0, max=1, default=(.12,.048,.018))
     variation: FloatProperty(name='Skin variation', min=0, max=1, default=.32)
+    skin_size: choices(['1024','2048'])
     skin_image: StringProperty(name='Base color image')
     skin_roughness: FloatProperty(name='Roughness',min=0,max=1,default=.55)
     skin: color((.39,.165,.085))
@@ -147,7 +149,7 @@ def restore(p,data,partial=False):
     for k in FIELDS:
         if k=='density' and k not in data:
             p.density = 'Standard'
-        elif k in ['waist','chest','iris_size','pupil_size','skin_image','skin_roughness','iris','variation'] + LIMBS and k not in data:
+        elif k in ['waist','chest','iris_size','pupil_size','skin_image','skin_roughness','iris','variation'] + LIMBS + PORTRAIT and k not in data:
             p.property_unset(k)
         else:
             setattr(p,k,data[k])
@@ -334,7 +336,7 @@ class FIGDEN_OT_action(bpy.types.Operator):
                 if a=='Skin UV':
                     uv.layout(skin.data,path.with_suffix('.svg'))
                 else:
-                    p.skin_image = uv.skin_image(skin.data,p).name
+                    p.skin_image = uv.skin_image(skin.data,p,skin.get('figden_core_uv')).name
             elif a=='Export':
                 export(context,rig,path,p.format)
             elif a in ('Save','Save asset'):
@@ -405,7 +407,7 @@ class FIGDEN_OT_preview(bpy.types.Operator):
         try:
             self.session = Preview(current(context))
             for name in LIVE:
-                setattr(self, name, self.session.original[name])
+                setattr(self, name, self.session.original.get(name,0.))
             self.session.draw(self.values())
             return context.window_manager.invoke_props_dialog(self, width=390)
         except Exception as exc:
@@ -511,7 +513,8 @@ class FIGDEN_PT_panel(bpy.types.Panel):
                 button(box,'Face pose','Apply expression')
                 button(box,'Key face','Apply and key expression')
             if tab=='Skin':
-                button(ui,'Make skin','Generate 1K skin image')
+                ui.prop(p,'skin_size',text='Texture size')
+                button(ui,'Make skin','Generate packed skin image')
                 ui.prop_search(p,'skin_image',bpy.data,'images',text='Image')
                 if p.skin_image:
                     ui.label(text='Update selected to apply the image')
