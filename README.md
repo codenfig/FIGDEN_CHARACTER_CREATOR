@@ -1,10 +1,10 @@
 # FIGDEN Character Studio
 
-A procedural, stylized human builder for Blender. Version 0.3.0 is an experimental release. All geometry is generated locally. No external models, MPFB installation or downloads are required.
+A procedural, stylized human builder for Blender. Version 0.4.0 is an experimental release. All geometry is generated locally. No external models, MPFB installation or downloads are required.
 
 ## Installation
 
-1. Download figden_character_studio_v0.3.0.zip or run `python package.py` from the extracted repository. The GitHub source archive itself is not the installer.
+1. Download figden_character_studio_v0.4.0.zip or run `python package.py` from the extracted repository. The GitHub source archive itself is not the installer.
 2. In Blender, open Edit → Preferences → Add-ons → menu → Install from Disk. Select the installer ZIP and enable FIGDEN Character Studio. It uses Blender's legacy add-on layout.
 3. In Object Mode, press N in the 3D Viewport and choose FIGDEN. New character creates a rig at the 3D cursor. Frame the selection with keypad period. Use Material Preview to see shading.
 
@@ -22,8 +22,8 @@ Settings are shared by the scene. When switching characters, select the desired 
 | --- | --- |
 | Character | Choose a starting form and radial resolution. Randomize changes body, face and skin. Reset restores defaults. Save and Load use JSON. Apply loaded settings with Update selected. |
 | Body | Set height in metres, build, shoulder and hip width and relative leg length. |
-| Face | Adjust eye size and spacing, brow, jaw, nose and mouth. Select Neutral, Smile, Blink or Frown. |
-| Skin | Select a color. Adult age increases procedural pore bump strength only. |
+| Face | Set iris color. Adjust eye size and spacing, brow, jaw, nose and mouth. Select Neutral, Smile, Blink or Frown. |
+| Skin | Select a color and adjust procedural skin variation in Material Preview. Adult age increases procedural pore bump strength only. |
 | Clothing | Search or filter, toggle garments and accessories, and choose Edit for color, scale and offset. Increase clearance for tight fits. Untick to remove on the next update. |
 | Hair | Choose one of Crop, Bob or Bun, then add brows, lashes or beard. Clear the shared search field to see all items. |
 | Rigging | Apply Rest, Wave or T Pose to the selected character. Pose Mode permits manual keyframing. Rest resets upper and lower arm rotations only. |
@@ -41,7 +41,7 @@ Use 8–12 segments for lighter meshes. FBX and glTF require Blender's respectiv
 
 ## Scope
 
-The base consists of overlapping mesh parts with simplified anatomy and hands. There is no continuous sculpt topology, skin texture atlas, age morphing, cloth simulation, collision solver, facial animation rig or automatic LOD generation. Extreme proportions, overlapping hair, bends and skirt poses may clip or separate. Inspect garments in motion before use. See [asset authoring](ASSETS.md) and [test coverage](TESTING.md).
+The base consists of overlapping mesh parts with simplified anatomy and hands. The torso, neck and head share one surface. Limbs, ears, eyes and lips remain separate. There is no complete full-body sculpt topology, skin texture atlas, age morphing, cloth simulation, collision solver, facial animation rig or automatic LOD generation. Extreme proportions, overlapping hair, bends and skirt poses may clip or separate. Inspect garments in motion before use. See [asset authoring](ASSETS.md) and [test coverage](TESTING.md).
 
 ## Development
 
@@ -53,3 +53,15 @@ The base consists of overlapping mesh parts with simplified anatomy and hands. T
 - Run `blender -b --factory-startup --python-exit-code 1 -P test.py` from the repository root.
 
 Original code and bundled procedural assets released under GPL-3.0-or-later. See LICENSE. No MPFB code or assets are included.
+
+## Version 0.4.0
+
+A continuous torso, neck and head surface carries cheek contours, eye sockets and a shaped nose. Curved brows, eyelash strips and lip surfaces follow facial settings. The wardrobe now has folded hems, raised necklines and tapered sleeve tops. The skin shader combines procedural pigment variation with fine bump. Base color exports can differ from Blender's procedural shading.
+
+After upgrading, select an original rig, read its settings and update to regenerate the new geometry. Save a backup before updating. Old garment bindings retain their reference positions but may need clearance adjustments around the new head. Older JSON presets receive brown irises and default skin variation. Recreate Rigify copies to pick up geometry changes.
+
+For a reproducible portrait, run the following command in the repository root. Use a fresh background session because the script clears its scene.
+
+    blender -b --factory-startup -P portrait.py -- studio
+
+This writes studio.png with Cycles and the default character.

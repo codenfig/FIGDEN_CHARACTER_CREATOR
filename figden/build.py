@@ -4,7 +4,7 @@ from . import garment
 from mathutils import Vector, Euler
 from .model import anatomy, geometry, ASSETS
 
-COLORS = dict(White=(.92,.91,.84), Dark=(.014,.008,.005), Lip=(.34,.055,.053))
+COLORS = dict(Iris=(.12,.048,.018), White=(.92,.91,.84), Dark=(.014,.008,.005), Lip=(.34,.055,.053))
 
 
 def material(name, rgb, p):
@@ -19,6 +19,18 @@ def material(name, rgb, p):
     if name == 'Skin':
         shader.inputs['Subsurface Weight'].default_value = .13
         shader.inputs['Subsurface Scale'].default_value = .004
+        amount = getattr(p,'variation',.32)
+        pigment = tree.nodes.new('ShaderNodeTexNoise')
+        pigment.location = (-820, 500)
+        pigment.inputs['Scale'].default_value = 18
+        pigment.inputs['Detail'].default_value = 5
+        tint = tree.nodes.new('ShaderNodeValToRGB')
+        tint.location = (-510, 500)
+        for stop, sign in zip(tint.color_ramp.elements, (-1,1)):
+            stop.position = .5+sign*.23
+            stop.color = (*[min(1,c*(1+sign*amount*d)) for c,d in zip(rgb,(.21,.34,.38))],1)
+        tree.links.new(pigment.outputs['Fac'],tint.inputs['Fac'])
+        tree.links.new(tint.outputs['Color'],shader.inputs['Base Color'])
         noise = tree.nodes.new('ShaderNodeTexNoise')
         noise.location = (-720,100)
         noise.inputs['Scale'].default_value = 420
@@ -72,7 +84,7 @@ def generate(p):
         if not p.custom:
             raise ValueError('Bind or import a custom garment first')
         chunks['Custom'] = garment.fit(p,json.loads(p.custom))
-    colors = dict(COLORS,Skin=p.skin)
+    colors = dict(COLORS,Skin=p.skin,Iris=getattr(p,'iris',COLORS['Iris']))
     for key,(verts,faces,groups) in chunks.items():
         if key in active:
             item = active[key]

@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 bl_info = {
     "name": "FIGDEN Character Studio", "author": "FIGDEN contributors",
-    "version": (0, 3, 0), "blender": (4, 2, 0),
+    "version": (0, 4, 0), "blender": (4, 2, 0),
     "location": "View3D > Sidebar > FIGDEN", "category": "Add Mesh"
 }
 import bpy
@@ -21,7 +21,7 @@ from .build import build, current, pose, metarig, select, rigify_copy
 TABS = ['Character','Body','Face','Skin','Clothing','Hair','Rigging','Export']
 BODY = ['weight','muscle','shoulders','hips','legs']
 FACE = ['eyes','spacing','nose','jaw','mouth','brow']
-FIELDS = ['form','age','height','detail','skin','ease','expression']+BODY+FACE
+FIELDS = ['iris','variation','form','age','height','detail','skin','ease','expression']+BODY+FACE
 icons = None
 
 
@@ -46,6 +46,8 @@ class FigSettings(bpy.types.PropertyGroup):
     height: FloatProperty(min=1.35,max=2.25,default=1.75,unit='LENGTH')
     age: IntProperty(min=18,max=85,default=30)
     detail: IntProperty(name='Ring segments',min=8,max=32,default=16)
+    iris: FloatVectorProperty(name='Iris color', subtype='COLOR', min=0, max=1, default=(.12,.048,.018))
+    variation: FloatProperty(name='Skin variation', min=0, max=1, default=.32)
     skin: color((.39,.165,.085))
     expression: choices(['Neutral','Smile','Frown','Blink'])
     ease: FloatProperty(name='Garment clearance',min=0,max=.03,unit='LENGTH')
@@ -81,7 +83,7 @@ def record(item):
 
 def dump(p):
     data = {k:getattr(p,k) for k in FIELDS}
-    data.update(custom=p.custom,version=1,skin=list(p.skin),items=[record(i) for i in p.items])
+    data.update(custom=p.custom,version=1,iris=list(p.iris),skin=list(p.skin),items=[record(i) for i in p.items])
     return json.dumps(data,indent=2,allow_nan=False)
 
 
@@ -92,7 +94,10 @@ def restore(p,data):
     if p.custom:
         garment.fit(p,json.loads(p.custom))
     for k in FIELDS:
-        setattr(p,k,data[k])
+        if k in ('iris','variation') and k not in data:
+            p.property_unset(k)
+        else:
+            setattr(p,k,data[k])
     for row in data['items']:
         item = p.items[row['name']]
         for k in ('color','size','offset','worn'):
@@ -325,7 +330,7 @@ class FIGDEN_PT_panel(bpy.types.Panel):
                 for op in pair:
                     button(row,op)
         elif tab in ('Body','Face','Skin'):
-            for k in {'Body':['height']+BODY,'Face':['expression']+FACE,'Skin':['age','skin']}[tab]:
+            for k in {'Body':['height']+BODY,'Face':['expression','iris']+FACE,'Skin':['age','skin','variation']}[tab]:
                 ui.prop(p,k,slider=True)
         elif tab in ('Clothing','Hair'):
             if not p.items:

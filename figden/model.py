@@ -1,5 +1,5 @@
 """Profiles in metres. Front faces negative Y. Each row carries a bone binding."""
-from math import sin, cos, pi
+from math import sin, cos, pi, exp
 
 ASSETS = {
     'Custom':'Clothing', 'Shirt':'Clothing', 'Trousers':'Clothing', 'Dress':'Clothing',
@@ -78,11 +78,110 @@ def surface(rows, closed, count):
     return verts,faces,groups
 
 
-def geometry(p, items):
+def core(p, torso):
+    """Continuous trunk and head, with cheek, orbital and nasal relief."""
+    jaw = .068 + .012*p.jaw
+    profile = [
+        (1.478,0,.049,.049),(1.497,.001,.048,.05),
+        (1.505,-.014,.05,.067),(1.516,-.018,.056,.081),
+        (1.532,-.014,jaw,.09),(1.554,-.012,.077+.006*p.jaw,.094),
+        (1.582,-.008,.087,.099),(1.608,-.005,.092,.103),
+        (1.635,.001,.094,.108),(1.666,.003,.094,.108),
+        (1.7,.006,.091,.102),(1.733,.009,.079,.087),
+        (1.755,.009,.059,.067),(1.77,.009,.033,.037),
+        (1.775,.009,.008,.009)]
+    rows = list(torso)
+    for i,(z,y,a,b) in enumerate(profile):
+        if i:
+            z0,y0,a0,b0 = profile[i-1]
+            steps = max(1,round((z-z0)/.004))
+            for j in range(1, steps):
+                t = j/steps
+                rows.append((0,y0+t*(y-y0),z0+t*(z-z0),a0+t*(a-a0),b0+t*(b-b0),'head'))
+        rows.append((0,y,z,a,b,'head'))
+    count = max(48,4*p.detail)
+    verts,faces,groups = surface(rows,True,count)
+    for i in range(len(torso)*count,len(verts)):
+        x,y,z = verts[i]
+        if y >= 0 or z < 1.51:
+            continue
+        def relief(cx,cz,rx,rz):
+            return exp(-((abs(x)-cx)/rx)**2-((z-cz)/rz)**2)
+        depth = (.022+.006*p.nose)*relief(0,1.591,.013+.003*p.nose,.014)
+        depth += .011*relief(0,1.61,.012,.029)
+        depth += .009*relief(.012,1.585,.007,.007)
+        depth += .006*relief(.049,1.599,.024,.021)
+        depth += .005*relief(.037,1.642,.03,.013)
+        depth -= .004*relief(.037,1.623,.026,.013)
+        depth += .003*relief(0,1.554,.031,.019)
+        verts[i] = (x,y-depth,z)
+    return verts,faces,groups
+
+
+def ribbon(fn, segments=24, width=6):
+    """Open curved patch, from left to right and bottom to top."""
+    vertices,faces = [],[]
+    for i in range(segments+1):
+        u = 2*i/segments-1
+        for j in range(width+1):
+            vertices.append(fn(u,2*j/width-1))
+            if i and j:
+                k = len(vertices)-1
+                faces.append((k-width-2,k-1,k,k-width-1))
+    return vertices,faces,{'head':list(range(len(vertices)))}
+
+
+def features(p,items,oval):
+    smile = {'Smile':1,'Frown':-1}.get(p.expression,0)
+    def lips(u,v):
+        x = u*.028*(1+.26*p.mouth)
+        taper = (1.001-u*u)**.7
+        arc = .009*smile*u*u
+        height = .006 if v<0 else .004+.002*exp(-((abs(u)-.3)/.22)**2)
+        return (x,-.11+6*x*x-.004*(1-v*v)*taper,1.555+arc+v*height*taper)
+    yield 'Lips','Lip',ribbon(lips)
+    def seam(u,v):
+        x,y,z = lips(u,0)
+        return x,y-.0003,z+.0007*v*(1.01-u*u)
+    yield 'Mouth','Dark',ribbon(seam,24,1)
+    for s in (-1,1):
+        yield oval('Ear','Skin',s*.092,.002,1.599,.014,.018,.029)
+        yield oval('Nostril','Dark',s*.01,-.123,1.583,.0036,.002,.0017)
+        center = s*(.036+.007*p.spacing)
+        r = .009*(1+.24*p.eyes)
+        blink = p.expression=='Blink'
+        def eye(u,v):
+            x = center+.02*u
+            arc = (1.001-u*u)**.72
+            z = 1.624+.0015*s*u + (0 if blink else r*arc*v)
+            return x,-.109+5*x*x-.005*arc*(1-v*v),z
+        if not blink:
+            yield 'Eye','White',ribbon(eye)
+            y = -.114+5*center*center
+            yield oval('Iris','Iris',center,y,1.624,.0078,.002,r*.95)
+            yield oval('Pupil','Dark',center,y-.002,1.624,.0038,.001,r*.55)
+            yield oval('Catchlight','White',center-.002,y-.003,1.627,.0016,.0008,.0016)
+        def lid(u,v):
+            x,y,z = eye(u,1)
+            return x,y-.001,z+.0013*v*(1.01-u*u)**.4
+        if blink or 'Lashes' in items:
+            yield 'Lashes','Dark' if blink else 'Lashes',ribbon(lid,24,2)
+        if 'Brows' in items:
+            def brow(u,v):
+                x = center+.025*u
+                z = 1.645+.006*p.brow+.005*(1-(u-.18*s)**2)
+                return x,-.115+5*x*x,z+.0035*v*(1.01-u*u)**.5
+            yield 'Brows','Brows',ribbon(brow,24,2)
+
+
+def geometry(p, items, reference=False):
     parts = {name:rows for name,rows,_ in anatomy(p)}
     bones = parts.pop('Bones')
     for name,rows in parts.items():
-        yield name,'Skin',surface(rows,True,p.detail)
+        if not reference and name=='Torso':
+            yield 'Core','Skin',core(p,rows)
+        elif reference or name!='Neck':
+            yield name,'Skin',surface(rows,True,p.detail)
     def shell(name,part,sl,pad,depth=0):
         rows = [(x,y,z,a+pad,b+pad+depth,k) for x,y,z,a,b,k in parts[part][sl]]
         return name,name,surface(rows,False,p.detail)
@@ -91,12 +190,22 @@ def geometry(p, items):
         if name in ('Shirt','Dress','Jacket'):
             pad += {'Shirt':.012,'Dress':.025,'Jacket':.045}[name]
             rows = parts['Torso'][1:-1]
+            # Turn the neckline inwards and finish the lower edge with a folded hem.
+            rows += [(0,0,1.452,.072,.058,'chest'),(0,0,1.457,.071,.057,'chest'),
+                     (0,0,1.457,.066,.053,'chest')]
             if name=='Dress':
                 rows = [(0,0,z,parts['Torso'][1][3]+r,.15,'pelvis') for z,r in [(.52,.09),(.69,.055)]]+rows
+            x,y,z,a,b,k = rows[0]
+            rows = [(x,y,z-.004,a-.004,b-.004,k),(x,y,z-.004,a+.002,b+.002,k),
+                    (x,y,z+.008,a+.002,b+.002,k)] + rows[1:]
             parts['Top']=rows
             yield shell(name,'Top',slice(None),pad)
             for side in ('.L','.R'):
-                yield shell(name,'Arm'+side,slice(1 if name=='Jacket' else 5,None),pad)
+                sleeve = parts['Arm'+side][1 if name=='Jacket' else 5:]
+                x,y,z,a,b,k = sleeve[-1]
+                parts['Sleeve'] = sleeve + [(x,y,z+.007,a*.66,b*.66,k),
+                                            (x,y,z+.011,-pad+.002,-pad+.002,k)]
+                yield shell(name,'Sleeve',slice(None),pad)
         if name in ('Trousers','Shoes'):
             for side in ('.L','.R'):
                 if name=='Trousers':
@@ -110,29 +219,19 @@ def geometry(p, items):
         rows = [(x,y,z+c*sin(t),a*cos(t),b*cos(t),'head') for t in
                 (-1.54,-1.2,-.78,-.4,0,.4,.78,1.2,1.54)]
         return label,mat,surface(rows,True,p.detail)
-    jaw = .073+.017*p.jaw
-    yield 'Head','Skin',surface([(0,y,z,a,b,'head') for z,y,a,b in [
-        (1.503,-.046,.032,.036),(1.53,-.023,jaw,.077),(1.59,-.009,.091,.1),
-        (1.64,0,.095,.108),(1.7,.004,.092,.101),(1.75,.006,.068,.078),
-        (1.77,.006,.038,.042),(1.775,0,.012,.014)]],True,p.detail)
-    yield oval('Nose','Skin',0,-.108,1.599,.015+.005*p.nose,.018+.007*p.nose,.028)
-    smile = {'Smile':1,'Neutral':0,'Frown':-1,'Blink':0}[p.expression]
-    for i in range(-5,6):
-        yield oval('Lip','Lip',i*.005*(1+.26*p.mouth),-.106+.00026*i*i,
-                   1.557+.00037*i*i*smile,.005,.005,.0045)
+    if reference:
+        jaw = .073+.017*p.jaw
+        yield 'Head','Skin',surface([(0,y,z,a,b,'head') for z,y,a,b in [
+            (1.503,-.046,.032,.036),(1.53,-.023,jaw,.077),(1.59,-.009,.091,.1),
+            (1.64,0,.095,.108),(1.7,.004,.092,.101),(1.75,.006,.068,.078),
+            (1.77,.006,.038,.042),(1.775,0,.012,.014)]],True,p.detail)
+        yield oval('Nose','Skin',0,-.108,1.599,.015+.005*p.nose,.018+.007*p.nose,.028)
+        for s in (-1,1):
+            yield oval('Ear','Skin',s*.094,0,1.599,.016,.019,.032)
+        return
+    yield from features(p,items,oval)
     for s in (-1,1):
-        x = s*(.039+.008*p.spacing)
-        yield oval('Ear','Skin',s*.094,0,1.599,.016,.019,.032)
-        r = .012*(1+.28*p.eyes)
-        if p.expression!='Blink':
-            yield oval('Eye','White',x,-.1,1.626,.019,.009,r)
-            yield oval('Iris','Dark',x,-.109,1.626,.007,.003,r*.78)
-            yield oval('Light','White',x-.002,-.112,1.63,.002,.001,.002)
-        else:
-            yield oval('Lid','Dark',x,-.103,1.626,.019,.003,.0015)
-        for name,z in [('Brows',1.652+.006*p.brow),('Lashes',1.626+r*.81)]:
-            if name in items and (name!='Lashes' or p.expression!='Blink'):
-                yield oval(name,name,x,-.103,z,.023,.005,.004 if name=='Brows' else .0018)
+        x = s*(.036+.007*p.spacing)
         if 'Earrings' in items:
             yield oval('Earrings','Earrings',s*.101,-.01,1.566,.008,.008,.014)
         if 'Glasses' in items:
@@ -148,9 +247,14 @@ def geometry(p, items):
         yield oval('Beard','Beard',0,-.064,1.519,.066,.043,.037)
     for name in ('Crop','Bob','Bun'):
         if name in items:
-            yield name,name,surface([(0,.003,z,a,b,'head') for z,a,b in [
-                (1.668,.099,.111),(1.705,.101,.114),(1.746,.085,.096),
-                (1.776,.058,.065),(1.792,.012,.014)]],True,p.detail)
+            cap = surface([(0,.003,z,a,b,'head') for z,a,b in [
+                (1.668,.099,.111),(1.705,.101,.114),(1.725,.095,.107),(1.746,.085,.096),
+                (1.763,.072,.081),(1.776,.058,.065),(1.786,.039,.044),(1.792,.012,.014)]],True,2*p.detail)
+            verts,faces,groups = cap
+            for i in range(2*p.detail):
+                x,y,z = verts[i]
+                verts[i] = (x,y,z-.027*(1+sin(i*pi/p.detail))+.007*sin(i*pi*4/p.detail))
+            yield name,name,cap
             yield oval(name,name,0,.064,1.65,.087,.064,.13 if name=='Bob' else .09)
             if name=='Bun':
                 yield oval(name,name,0,.107,1.741,.064,.068,.064)

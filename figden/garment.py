@@ -16,7 +16,7 @@ class Reference:
 
 def anchors(p):
     points = []
-    for name,mat,(vertices,faces,groups) in geometry(Reference(p),set()):
+    for name,mat,(vertices,faces,groups) in geometry(Reference(p),set(),reference=True):
         if mat != 'Skin':
             continue
         bones = [None]*len(vertices)

@@ -29,3 +29,7 @@ Blender 4.3.2 Linux background tests exercise rest-pose mesh refresh with a cust
     blender -b --factory-startup --python-exit-code 1 -P undo_test.py
 
 Background tests call the preview methods and execute the operator directly. They do not exercise mouse dragging, dialog placement, keyboard cancellation or automatic UI undo grouping. Check these interactively on macOS. The reported macOS Blender 4.5.16 LTS pass covered 0.2.0 only.
+
+## 0.4.0 geometry and shading
+
+Blender 4.3.2 Linux. The all-assets test now expects 20 skinned meshes including Iris. It checks the iris material, skin variation in the saved preset, defaults for older presets and the garment reference count. A separate comparison with the 0.3.0 installer found all 1,728 reference coordinates unchanged for both default body forms. The default character was rendered with Cycles for visual inspection. Coverage excludes exhaustive combinations of proportions, manual sculpt workflows and macOS testing for this release.
