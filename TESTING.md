@@ -57,3 +57,9 @@ Blender 4.3.2 Linux. The all-assets test checks finite UV coordinates in range a
 ## 0.10.0 facial animation
 
 Blender 4.3.2, Linux. The suite tests one-sided blinks on both armatures, signed gaze values, return to neutral, independent shape key data, keyed mouth and eye playback, and protection against accidental rebuilds. It parses a Rigify GLB for named morph targets and weight animation channels. The four-second sample was reopened without registering the add-on and evaluated at frames 36 and 56. External engine playback and Blender 4.5 on macOS were not tested for this version.
+
+## 0.11.0 anatomy
+
+Blender 4.3.2, Linux. Run `blender -b --factory-startup --python-exit-code 1 -P sculpt_test.py` for the sculpting regression checks. Both default forms passed at 200, 350 and 550 voxels along height. The 350 samples had 105,038 and 104,074 vertices respectively. Checks cover connectivity, edge manifoldness, mesh validation, independent data and preservation of source UVs and armature modifiers. They do not detect all self-intersections, fused digits or loss of landmarks.
+
+The all-assets stress scene now contains 29 bound meshes. The main suite checks tooth and tongue displacement in AA on the original and Rigify copy and compares shirt clearance at two torso levels across the chest and waist ranges. Neutral, EE and AA were rendered in Cycles. macOS and other Blender versions remain unverified for this release.

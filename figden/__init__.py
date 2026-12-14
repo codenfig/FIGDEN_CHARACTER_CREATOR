@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 bl_info = {
     "name": "FIGDEN Character Studio", "author": "FIGDEN contributors",
-    "version": (0, 10, 0), "blender": (4, 2, 0),
+    "version": (0, 11, 0), "blender": (4, 2, 0),
     "location": "View3D > Sidebar > FIGDEN", "category": "Add Mesh"
 }
 import bpy
@@ -9,7 +9,7 @@ import bpy.utils.previews
 import json
 import base64
 import zlib
-from . import garment, thumbs, uv, face
+from . import garment, thumbs, uv, face, sculpt
 import random
 from pathlib import Path
 from bpy.props import (StringProperty, BoolProperty, FloatProperty, FloatVectorProperty,
@@ -20,9 +20,9 @@ from .build import build, current, pose, metarig, select, rigify_copy, pose_hand
 
 TABS = ['Character','Body','Face','Skin','Clothing','Hair','Rigging','Export']
 LIMBS = ['finger_spread','finger_curl','foot_length']
-BODY = ['weight','muscle','shoulders','hips','legs'] + LIMBS
+BODY = ['weight','muscle','shoulders','chest','waist','hips','legs'] + LIMBS
 FACE = ['eyes','spacing','nose','jaw','mouth','brow']
-FIELDS = ['skin_image','skin_roughness','iris','variation','form','age','height','detail','skin','ease','expression']+BODY+FACE
+FIELDS = ['iris_size','pupil_size','skin_image','skin_roughness','iris','variation','form','age','height','detail','skin','ease','expression']+BODY+FACE
 icons = None
 
 
@@ -49,7 +49,10 @@ class FigSettings(bpy.types.PropertyGroup):
     form: choices(['Female','Male'])
     height: FloatProperty(min=1.35,max=2.25,default=1.75,unit='LENGTH')
     age: IntProperty(min=18,max=85,default=30)
+    sculpt_resolution: IntProperty(name='Voxels along height',min=200,max=550,default=350)
     detail: IntProperty(name='Ring segments',min=8,max=32,default=16)
+    iris_size: FloatProperty(name='Iris size',min=.7,max=1.07,default=1)
+    pupil_size: FloatProperty(name='Pupil size',min=.45,max=1.5,default=1)
     iris: FloatVectorProperty(name='Iris color', subtype='COLOR', min=0, max=1, default=(.12,.048,.018))
     variation: FloatProperty(name='Skin variation', min=0, max=1, default=.32)
     skin_image: StringProperty(name='Base color image')
@@ -125,7 +128,7 @@ def restore(p,data,partial=False):
     if p.custom:
         garment.fit(p,json.loads(p.custom))
     for k in FIELDS:
-        if k in ['skin_image','skin_roughness','iris','variation'] + LIMBS and k not in data:
+        if k in ['waist','chest','iris_size','pupil_size','skin_image','skin_roughness','iris','variation'] + LIMBS and k not in data:
             p.property_unset(k)
         else:
             setattr(p,k,data[k])
@@ -238,6 +241,10 @@ class FIGDEN_OT_action(bpy.types.Operator):
                 pose_hand(rig,p,key=a=='KeyHands')
             elif a=='Pose':
                 pose(rig,p.stance)
+            elif a=='Sculpt':
+                if not rig:
+                    raise ValueError('Select the original character or one of its meshes')
+                sculpt.create(context,rig,p.sculpt_resolution)
             elif a=='Animate':
                 rigify_copy(context,rig)
             elif a=='Rigify':
@@ -387,12 +394,16 @@ class FIGDEN_PT_panel(bpy.types.Panel):
         if tab=='Character':
             ui.prop(p,'form',expand=True)
             ui.prop(p,'detail')
+            box = ui.box()
+            box.label(text='Separate unrigged skin')
+            box.prop(p,'sculpt_resolution')
+            button(box,'Sculpt','Create sculpt copy')
             for pair in [('Randomize','Reset'),('Save','Load')]:
                 row = ui.row()
                 for op in pair:
                     button(row,op)
         elif tab in ('Body','Face','Skin'):
-            for k in {'Body':['height']+BODY,'Face':['expression','iris']+FACE,'Skin':['age','skin','variation','skin_roughness']}[tab]:
+            for k in {'Body':['height']+BODY,'Face':['expression','iris','iris_size','pupil_size']+FACE,'Skin':['age','skin','variation','skin_roughness']}[tab]:
                 ui.prop(p,k,slider=True)
             if tab=='Face':
                 box = ui.box()

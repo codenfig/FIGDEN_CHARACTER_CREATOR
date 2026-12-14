@@ -14,8 +14,8 @@ PRESETS = {
     'OO': {'round_lips':1,'open_mouth':.32},
     'MBP': {'round_lips':.22},
 }
-EYES = {'Eye','Iris','Pupil','Catchlight','Lashes'}
-MOUTH = {'Upper lip','Lower lip','Mouth'}
+EYES = {'Eye','Iris','Limbal','Pupil','Catchlight','Lashes'}
+MOUTH = {'Upper lip','Lower lip','Mouth','Lower teeth','Upper teeth','Tongue'}
 
 
 def targets(values):
@@ -51,7 +51,7 @@ def add_keys(obj, regions, scale, p):
                     move(blink,i,z=-(.009*(1+.24*p.eyes))*(1.001-((i-start)//3/12-1)**2)**.72)
                 else:
                     move(blink,i,y=.022,z=1.624-z)
-                if label in ('Iris','Pupil','Catchlight'):
+                if label in ('Iris','Limbal','Pupil','Catchlight'):
                     for key,d in [('Look.L',.006),('Look.R',-.006)]:
                         move(key,i,x=d,y=10*x*d+5*d*d)
                     move('LookUp',i,z=.0025)
@@ -64,7 +64,23 @@ def add_keys(obj, regions, scale, p):
                 top = label=='Upper lip' or (label=='Mouth' and (i-start)%2==1)
                 move('Smile',i,z=.009*u*u)
                 move('Frown',i,z=-.009*u*u)
-                move('JawOpen',i,z=(.004 if top else -.016)*falloff)
+                opening = .004 if top else -.016
+                depth = 0
+                if label.endswith('teeth'):
+                    row = (i-start)%3/2
+                    edge = abs((i-start)//3-2)/2
+                    if label=='Upper teeth':
+                        opening = .004-(.006-.0009*edge**3)*(1-row)
+                    else:
+                        opening = -.016+(.0028-.0005*edge**3)*row
+                    depth = -.0011
+                elif label=='Tongue':
+                    row = (i-start)%5/4
+                    opening = -.014+.005*row*(1-(u/.69)**2)
+                    depth = -.00087
+                elif label=='Mouth':
+                    depth = .0017
+                move('JawOpen',i,y=depth,z=opening*falloff)
                 move('Pucker',i,x=-.52*x,y=-.004-.004*u*u)
                 move('Stretch',i,x=.22*x,y=.001*u*u)
     weights = targets(PRESETS[p.expression])

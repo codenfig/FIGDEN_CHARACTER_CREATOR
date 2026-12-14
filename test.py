@@ -28,7 +28,7 @@ p.form='Male'
 p.height=2
 p.expression='Smile'
 act('Update')
-assert len(rig.children)==27
+assert len(rig.children)==29
 for ob in rig.children:
     assert not ob.data.validate()
     coords_uv=assert_uv(ob)
@@ -61,7 +61,7 @@ bpy.ops.preferences.addon_enable(module='rigify')
 act('Animate')
 control = bpy.context.object
 parts = {o['figden_animation_part']:o for o in control.children if o.get('figden_animation_part')}
-assert len(parts)==27
+assert len(parts)==29
 for ob in parts.values():
     assert all(control.data.bones[g.name].use_deform for g in ob.vertex_groups)
     assert all(abs(sum(g.weight for g in v.groups)-1)<.0001 for v in ob.data.vertices)
@@ -103,7 +103,7 @@ for k, points in before.items():
     delta=max((v-w).length for v,w in zip(points,coords(parts[k])))
     print(k,delta)
     assert delta<.001 if k=='Shoes' else delta>.005
-assert len(rig.children)==27
+assert len(rig.children)==29
 with tempfile.TemporaryDirectory() as d:
     import struct,json
     p.format="GLB"
@@ -112,9 +112,9 @@ with tempfile.TemporaryDirectory() as d:
         stream.seek(12)
         size,kind=struct.unpack("<I4s",stream.read(8))
         data=json.loads(stream.read(size))
-        assert len(data["meshes"])==27 and data["skins"]
+        assert len(data["meshes"])==29 and data["skins"]
         assert all("TEXCOORD_0" in prim["attributes"] for mesh in data["meshes"] for prim in mesh["primitives"])
-        assert sum("skin" in n for n in data["nodes"])==27
+        assert sum("skin" in n for n in data["nodes"])==29
         names={data["nodes"][i]["name"] for skin in data["skins"] for i in skin["joints"]}
         assert sum(n.startswith("DEF-finger_") for n in names)==28
 figden.select(bpy.context,rig)
@@ -148,10 +148,25 @@ assert counts()==baseline and rig['preset']==original
 assert set(rig.children)==original_parts and all(not o.hide_get() for o in original_parts)
 assert bpy.ops.figden.preview(height=1.6,jaw=.7,expression='Smile')=={'FINISHED'}
 assert abs(json.loads(rig['preset'])['height']-1.6)<.001
-assert other['preset']==other_preset and len(rig.children)==27
+assert other['preset']==other_preset and len(rig.children)==29
 legacy = json.loads(figden.dump(p))
 del legacy["iris"],legacy["variation"]
 from figden.model import geometry
+def measure():
+    meshes={label:vs for label,material,(vs,fs,groups) in geometry(p,{'Shirt'}) if material in ('Skin','Shirt') and label in ('Core','Shirt')}
+    # Use the first shirt component for the torso, excluding sleeves.
+    shirt=next(vs for label,mat,(vs,_,_) in geometry(p,{'Shirt'}) if mat=='Shirt')
+    return [max(abs(y) for x,y,z in verts if abs(z-level)<1e-6)
+            for level in (1.09,1.29) for verts in (meshes['Core'],shirt)]
+
+p.waist=p.chest=-1
+small=measure()
+p.waist=p.chest=1
+large=measure()
+assert all(x>y for x,y in zip(large,small))
+for sizes in (small,large):
+    assert sizes[0]<sizes[1] and sizes[2]<sizes[3]
+p.waist=p.chest=0
 for key in figden.LIMBS:
     legacy.pop(key,None)
     setattr(p,key,.6)
@@ -299,6 +314,13 @@ for arm in (rig,control):
     meshes=face_parts(arm)
     p.face_pose='Neutral'
     act('Face pose')
+    for label in ("Enamel","Tongue"):
+        rest=coords(meshes[label])
+        p.face_pose="AA"
+        act("Face pose")
+        assert max((v-w).length for v,w in zip(rest,coords(meshes[label])))>.01
+        p.face_pose="Neutral"
+        act("Face pose")
     start=coords(meshes['White'])
     p.face_pose='Custom'
     p.look_x=p.look_z=0

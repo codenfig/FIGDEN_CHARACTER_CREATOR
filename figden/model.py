@@ -26,6 +26,8 @@ def anatomy(p):
     shoulder = .195*w*(1-.09*f+.13*p.shoulders)
     leg = .88+.08*p.legs
     neck = 1.49
+    waist = getattr(p,'waist',0)
+    chest = getattr(p,'chest',0)
     bones = {'pelvis':((0,0,leg-.08),(0,0,leg+.1),None),
              'spine':((0,0,leg+.1),(0,0,1.26),'pelvis'),
              'chest':((0,0,1.26),(0,0,neck),'spine'),
@@ -33,8 +35,9 @@ def anatomy(p):
     # x, y, z, horizontal radius, depth radius, bone
     torso = [(0,0,z,a,b*w,k) for z,a,b,k in [
         (leg-.065,hip*.6,.078,'pelvis'),(leg,hip,.113,'pelvis'),
-        (leg+.07,hip,.11,'pelvis'),(1.09,.136*w-.02*f,.092,'spine'),
-        (1.18,.15*w,.102,'spine'),(1.29,shoulder*.89,.112+.018*f,'chest'),
+        (leg+.07,hip,.11,'pelvis'),(1.09,(.136*w-.02*f)*(1+.17*waist),.092*(1+.14*waist),'spine'),
+        (1.18,.15*w*(1+.07*waist),.102*(1+.06*waist),'spine'),
+        (1.29,shoulder*(.89+.055*chest),(.112+.018*f)*(1+.15*chest),'chest'),
         (1.38,shoulder,.102,'chest'),(1.414,shoulder,.079,'chest'),
         (1.445,.09,.059,'chest'),(1.46,.054,.051,'chest')]]
     yield 'Torso',torso,True
@@ -160,6 +163,20 @@ def features(p,items,oval):
         x,y,z = lips(u,0)
         return x,y-.0003,z+.0007*v*(1.01-u*u)
     yield 'Mouth','Dark',ribbon(seam,24,1)
+    # The dental surfaces sit inside the closed mouth line and expand as the
+    # jaw opens. Preserve the ribbon's UV order and leave a gap between teeth.
+    for label in ('Upper teeth','Lower teeth'):
+        for index in range(8):
+            def tooth(u,v):
+                t = (index-3.5+.486*u)*.209
+                x,y,z = lips(t,0)
+                return x,y+.00012,z+.00015*v
+            yield label,'Enamel',ribbon(tooth,4,2)
+    def tongue(u,v):
+        x,y,z = lips(.69*u,0)
+        return x,y+.00016,z+.00011*v
+    yield 'Tongue','Tongue',ribbon(tongue,24,4)
+
     for s in (-1,1):
         yield oval('Ear','Skin',s*.092,.002,1.599,.014,.018,.029)
         yield oval('Nostril','Dark',s*.01,-.123,1.583,.0036,.002,.0017)
@@ -174,9 +191,13 @@ def features(p,items,oval):
         if not blink:
             yield 'Eye','White',ribbon(eye)
             y = -.114+5*center*center
-            yield oval('Iris','Iris',center,y,1.624,.0078,.002,r*.95)
-            yield oval('Pupil','Dark',center,y-.002,1.624,.0038,.001,r*.55)
-            yield oval('Catchlight','White',center-.002,y-.003,1.627,.0016,.0008,.0016)
+            size = getattr(p,'iris_size',1.)
+            pupil = getattr(p,'pupil_size',1.)
+            yield oval('Limbal','Dark',center,y+.0004,1.624,.0084*size,.0019,r*size)
+            yield oval('Iris','Iris',center,y,1.624,.0078*size,.002,r*.94*size)
+            yield oval('Pupil','Dark',center,y-.002,1.624,.0038*size*pupil,.001,r*.51*size*pupil)
+            yield oval('Catchlight','White',center-.002,y-.003,1.627,.0014,.0008,.0014)
+            yield oval('Catchlight','White',center+.002,y-.003,1.622,.00058,.0004,.00058)
         def lid(u,v):
             x,y,z = eye(u,1)
             return x,y-.001,z+.0013*v*(1.01-u*u)**.4

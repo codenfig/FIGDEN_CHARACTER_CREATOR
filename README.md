@@ -1,12 +1,12 @@
 # FIGDEN Character Studio
 
-A procedural, stylized human builder for Blender. Version 0.10.0 is an experimental release. All geometry is generated locally. No external models, MPFB installation or downloads are required.
+A procedural, stylized human builder for Blender. Version 0.11.0 is an experimental release. All geometry is generated locally. No external models, MPFB installation or downloads are required.
 
 ## Installation
 
 Running `python3 package.py` verifies and replaces the current installer, then removes older versioned FIGDEN installer ZIPs in the repository root. Move any old releases you want to archive outside that directory before building.
 
-1. Download figden_character_studio_v0.10.0.zip or run `python package.py` from the extracted repository. The GitHub source archive itself is not the installer.
+1. Download figden_character_studio_v0.11.0.zip or run `python package.py` from the extracted repository. The GitHub source archive itself is not the installer.
 2. In Blender, open Edit → Preferences → Add-ons → menu → Install from Disk. Select the installer ZIP and enable FIGDEN Character Studio. It uses Blender's legacy add-on layout.
 3. In Object Mode, press N in the 3D Viewport and choose FIGDEN. New character creates a rig at the 3D cursor. Frame the selection with keypad period. Use Material Preview to see shading.
 
@@ -23,7 +23,7 @@ Settings are shared by the scene. When switching characters, select the desired 
 | Tab | Workflow |
 | --- | --- |
 | Character | Choose a starting form and radial resolution. Randomize changes body, face and skin. Reset restores defaults. Save and Load use JSON. Apply loaded settings with Update selected. |
-| Body | Set height, build, shoulder and hip width, relative leg length, finger spread, finger curl and foot length. |
+| Body | Set height, build, shoulder, chest, waist and hip proportions, relative leg length, finger spread, finger curl and foot length. |
 | Face | Set iris color. Adjust eye size and spacing, brow, jaw, nose and mouth. Select Neutral, Smile, Blink or Frown. |
 | Skin | Select a color and adjust procedural skin variation in Material Preview. Adult age increases procedural pore bump strength only. |
 | Clothing | Search or filter, toggle garments and accessories, and choose Edit for color, scale and offset. Increase clearance for tight fits. Untick to remove on the next update. |
@@ -43,7 +43,7 @@ Use 8–12 segments for lighter meshes. FBX and glTF require Blender's respectiv
 
 ## Scope
 
-The base consists of overlapping mesh parts with simplified anatomy and hands. The torso, neck and head share one surface. Limbs, ears, eyes and lips remain separate. There is no complete full-body sculpt topology, age morphing, cloth simulation, collision solver, skeletal jaw rig or automatic LOD generation. Extreme proportions, overlapping hair, bends and skirt poses may clip or separate. Inspect garments in motion before use. See [asset authoring](ASSETS.md) and [test coverage](TESTING.md).
+The base consists of overlapping mesh parts with simplified anatomy and hands. The torso, neck and head share one surface. Limbs, ears, eyes and lips remain separate. There is no continuous full-body animation topology, age morphing, cloth simulation, collision solver, skeletal jaw rig or automatic LOD generation. Extreme proportions, overlapping hair, bends and skirt poses may clip or separate. Inspect garments in motion before use. See [asset authoring](ASSETS.md) and [test coverage](TESTING.md).
 
 ## Development
 
@@ -130,7 +130,7 @@ Run `blender -b --factory-startup -P skincheck.py` in a fresh process to generat
 4. Use Custom to blend left and right blinks, shared gaze, brow lift, mouth opening, smile, frown, pucker and stretch. AA, EE, OH, OO and MBP are approximate mouth poses for manual speech timing. They do not analyze audio.
 5. Save animation in the .blend file. Character JSON saves modeling settings only. Each keyed pose writes every available facial channel and can replace keys at the current frame. Rebuilds are blocked on originals with shape key animation, drivers or NLA tracks. Use New character for a separate model. A new Rigify copy has independent shape keys and does not inherit facial animation curves.
 
-The face uses surface morphs. There is no modeled oral cavity, tongue or teeth. The blink is a stylized eye closure. Brow and eyelash controls depend on those assets being enabled. Extreme combinations can overlap. GLB animation clips can be split by mesh depending on the exporter and playback application.
+The face uses surface morphs. Version 0.11 adds visible teeth and tongue surfaces. There is no fully modeled oral cavity. The blink is a stylized eye closure. Brow and eyelash controls depend on those assets being enabled. Extreme combinations can overlap. GLB animation clips can be split by mesh depending on the exporter and playback application.
 
 To recreate the examples, run these commands from the repository root in fresh background processes. Both scripts clear their startup scene and write to the current directory.
 
@@ -138,3 +138,13 @@ To recreate the examples, run these commands from the repository root in fresh b
     blender -b --factory-startup -P face_demo.py
 
 Open FIGDEN_Face_Demo.blend and press Space to play the 96-frame example. The included Blender mesh animation plays without installing the add-on.
+
+## Version 0.11.0 • Anatomy and sculpting
+
+- Body → Chest and Waist change the underlying torso profiles used for skin and fitted clothing. Update selected to apply your changes.
+- Face → Iris size and Pupil size adjust the eyes. The iris has a dark outer border and paired highlights. The facial morphs now move upper and lower tooth surfaces and a tongue. Try EE and AA under Facial animation. The mouth is designed for frontal views. The teeth and tongue are stylized surface patches with no internal jaw, gums or individual tongue controls.
+- Character → Create sculpt copy creates a separate, unrigged skin from the selected original at rest. The result appears 1.5 scene units to the right on world X. Select it and enter Sculpt Mode. Repeated copies share that offset, so move each copy aside before making another.
+
+Sculpting uses Blender voxel remeshing. Start at 350 voxels along the character height. Lower values run faster and can fuse fingers and toes or soften facial features. Higher values require more memory. The operator checks for a single connected surface with two faces per edge and rejects failed copies. It leaves the source character intact. The copy includes only the skin mesh. It has no eyes, hair, clothing, separate mouth surfaces, rig, materials, UVs, animation or live parameter controls. Retopologize and bind separately for animation. This tool does not replace the editable character.
+
+To reproduce the facial comparison in a new background session, run `blender -b --factory-startup -P anatomy.py`. The script clears its startup scene and writes anatomy.png.

@@ -4,7 +4,7 @@ from . import garment, uv, face
 from mathutils import Vector, Euler
 from .model import anatomy, geometry, ASSETS, STYLES
 
-COLORS = dict(Iris=(.12,.048,.018), White=(.92,.91,.84), Dark=(.014,.008,.005), Lip=(.34,.055,.053))
+COLORS = dict(Enamel=(.79,.71,.58), Tongue=(.33,.046,.055), Iris=(.12,.048,.018), White=(.92,.91,.84), Dark=(.014,.008,.005), Lip=(.34,.055,.053))
 
 
 FABRICS = {
@@ -25,6 +25,8 @@ def material(name, rgb, p, fabric='Default', texture=.6):
     shader = tree.nodes.get('Principled BSDF')
     shader.inputs['Base Color'].default_value = (*rgb,1)
     shader.inputs['Roughness'].default_value = .55
+    if name in ('Enamel','Tongue','Iris'):
+        shader.inputs['Roughness'].default_value = .3
     if name in STYLES:
         shader.inputs['Roughness'].default_value = .38+.31*texture
         shader.inputs['Sheen Weight'].default_value = .19
