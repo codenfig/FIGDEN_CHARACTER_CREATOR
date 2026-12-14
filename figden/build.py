@@ -108,7 +108,10 @@ def build(context,p,rig,preset):
         obj.parent = rig
         obj['figden_part'] = key
         for name,indices in groups.items():
-            obj.vertex_groups.new(name=name).add(indices,1,'REPLACE')
+            for i in indices:
+                for target, weight in joint_weights(name, mesh.vertices[i].co.z, rig):
+                    group = obj.vertex_groups.get(target) or obj.vertex_groups.new(name=target)
+                    group.add([i],weight,'REPLACE')
         obj.modifiers.new('Skeleton','ARMATURE').object = rig
     for obj in old:
         remove_part(obj)
@@ -149,3 +152,88 @@ def metarig(context,rig):
         edits["spine.004"].head = edits["spine.003"].tail
     finally:
         bpy.ops.object.mode_set(mode='OBJECT')
+    return meta
+
+
+def joint_weights(name, z, rig):
+    """Blend across limb joints using the same height bands for skin and cloth."""
+    if name.endswith(('.L', '.R')):
+        side = name[-2:]
+        for chain in (('upper_arm', 'forearm', 'hand'), ('thigh', 'shin', 'foot')):
+            if name[:-2] not in chain:
+                continue
+            for upper, lower in zip(chain, chain[1:]):
+                a, b = upper + side, lower + side
+                joint = rig.data.bones[a].tail_local.z
+                radius = min(rig.data.bones[a].length, rig.data.bones[b].length) * .25
+                if name in (a, b) and abs(z - joint) < radius:
+                    t = .5 + .5 * (z - joint) / radius
+                    return [(a, t), (b, 1 - t)]
+    return [(name, 1.0)]
+
+
+def deform_weights(name, point, rig):
+    """Map a source group to the corresponding Rigify deform chain."""
+    if name == 'head':
+        return [('DEF-spine.006', 1.0)]
+    if name in ('pelvis', 'spine', 'chest'):
+        names = ['DEF-spine', 'DEF-spine.001', 'DEF-spine.002', 'DEF-spine.003']
+        centers = [rig.data.bones[n].center.z for n in names]
+        for i in range(1, len(names)):
+            if point.z <= centers[i]:
+                t = max(0, (point.z - centers[i-1]) / (centers[i] - centers[i-1]))
+                return [(names[i-1], 1-t), (names[i], t)]
+        return [(names[-1], 1.0)]
+    first = 'DEF-' + name
+    second = first + '.001'
+    if second not in rig.data.bones:
+        return [(first, 1.0)]
+    start = rig.data.bones[first].head_local
+    axis = rig.data.bones[second].tail_local - start
+    t = (point - start).dot(axis) / axis.length_squared
+    blend = min(1, max(0, 2*t - .5))
+    return [(first, 1-blend), (second, blend)]
+
+
+def rigify_copy(context, source):
+    """Keep the editable source intact and bind an independent animation copy."""
+    meta = metarig(context, source)
+    meta.location.x += 1.5
+    context.view_layer.update()
+    if bpy.ops.pose.rigify_generate() != {'FINISHED'}:
+        raise ValueError('Rigify generation failed')
+    control = meta.data.rigify_target_rig
+    if not control:
+        raise ValueError('Rigify returned no control rig')
+    control.matrix_world = meta.matrix_world.copy()
+    control['figden_animation'] = True
+    context.view_layer.update()
+    parts = [o for o in source.children if o.get('figden_part')]
+    prepared = []
+    for part in parts:
+        bindings = {}
+        for v in part.data.vertices:
+            for g in v.groups:
+                name = part.vertex_groups[g.group].name
+                for target, weight in deform_weights(name, v.co, control):
+                    bone = control.data.bones.get(target)
+                    if not bone or not bone.use_deform:
+                        raise ValueError('Missing Rigify deform bone ' + target)
+                    if weight > 0:
+                        bindings.setdefault(target, []).append((v.index, weight*g.weight))
+        prepared.append((part, bindings))
+    for part, bindings in prepared:
+        mesh = part.data.copy()
+        obj = bpy.data.objects.new('Animation ' + part['figden_part'], mesh)
+        control.users_collection[0].objects.link(obj)
+        obj.parent = control
+        obj['figden_animation_part'] = part['figden_part']
+        # Mesh copies retain deform data. Clear it before assigning the new names.
+        obj.vertex_groups.clear()
+        for name, weights in bindings.items():
+            group = obj.vertex_groups.new(name=name)
+            for index, weight in weights:
+                group.add([index], weight, 'REPLACE')
+        obj.modifiers.new('Rigify', 'ARMATURE').object = control
+    select(context, control)
+    return control

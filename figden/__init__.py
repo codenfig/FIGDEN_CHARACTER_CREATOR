@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 bl_info = {
     "name": "FIGDEN Character Creator", "author": "FIGDEN contributors",
-    "version": (0, 1, 0), "blender": (4, 2, 0),
+    "version": (0, 2, 0), "blender": (4, 2, 0),
     "location": "View3D > Sidebar > FIGDEN", "category": "Add Mesh"
 }
 import bpy
@@ -15,7 +15,7 @@ from pathlib import Path
 from bpy.props import (StringProperty, BoolProperty, FloatProperty, FloatVectorProperty,
                        EnumProperty, CollectionProperty, PointerProperty, IntProperty)
 from .model import ASSETS, DEFAULT
-from .build import build, current, pose, metarig, select
+from .build import build, current, pose, metarig, select, rigify_copy
 
 TABS = ['Character','Body','Face','Skin','Clothing','Hair','Rigging','Export']
 BODY = ['weight','muscle','shoulders','hips','legs']
@@ -104,13 +104,13 @@ def export(context,rig,path,fmt):
     select(context,rig)
     try:
         for obj in rig.children:
-            if obj.get('figden_part'):
+            if obj.get('figden_part') or obj.get('figden_animation_part'):
                 obj.select_set(True)
         path = str(Path(path).with_suffix('.'+fmt.lower()))
         if fmt=='OBJ':
             result = bpy.ops.wm.obj_export(filepath=path,export_selected_objects=True)
         elif fmt=='FBX':
-            result = bpy.ops.export_scene.fbx(filepath=path,use_selection=True,add_leaf_bones=False)
+            result = bpy.ops.export_scene.fbx(filepath=path,use_selection=True,add_leaf_bones=False,use_armature_deform_only=True)
         else:
             result = bpy.ops.export_scene.gltf(filepath=path,use_selection=True,
                          export_format='GLB' if fmt=='GLB' else 'GLTF_SEPARATE')
@@ -144,10 +144,16 @@ class FIGDEN_OT_action(bpy.types.Operator):
         init(p)
         rig = current(context)
         a = self.action
+        if a=='Export' and context.object:
+            target = context.object
+            if target.get('figden_animation_part'):
+                target = target.parent
+            if target and target.get('figden_animation'):
+                rig = target
         path = Path(bpy.path.abspath(self.filepath))
         before = dump(p)
         try:
-            if a in ('Update','Read character','Pose','Rigify','Export') and not rig:
+            if a in ('Update','Read character','Pose','Rigify','Animate','Export') and not rig:
                 raise ValueError('Select a FIGDEN rig or generated mesh')
             if a=='Reset':
                 for k in FIELDS:
@@ -176,6 +182,8 @@ class FIGDEN_OT_action(bpy.types.Operator):
                 p.items['Custom'].worn = True
             elif a=='Pose':
                 pose(rig,p.stance)
+            elif a=='Animate':
+                rigify_copy(context,rig)
             elif a=='Rigify':
                 metarig(context,rig)
             elif a=='Export':
@@ -277,6 +285,7 @@ class FIGDEN_PT_panel(bpy.types.Panel):
             ui.prop(p,'stance')
             button(ui,'Pose','Apply arm pose')
             button(ui,'Rigify','Create fitted Rigify metarig')
+            button(ui,'Animate','Create bound Rigify copy')
         else:
             ui.prop(p,'format')
             button(ui,'Export','Export selected character')

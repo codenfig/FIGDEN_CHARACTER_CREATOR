@@ -13,3 +13,7 @@ Automated test.py passed on 4.3.2 with Rigify available.
 The tests check data and execution. They do not establish anatomical realism, visual quality of every outfit, animation quality, interactive usability or production readiness. Front projection checks were used during development. Before distribution, test installation, thumbnail display, undo, save/reopen, multiple characters, extreme sliders, poses and reimport into the intended engine on every supported platform.
 
 The installer was also installed into an isolated scripts directory with install.py on Blender 4.3.2. Enabling the installed add-on and creating a character passed.
+
+## 0.2.0 regression coverage
+
+Generated the control rig and automatically bound 19 parts. Verified deform bone targets, unit weight sums, and armature modifiers. Moving hand_ik.R changed skin, shirt, jacket and custom garment vertex positions while leaving shoes stationary. Parsed the resulting GLB and confirmed 19 skinned mesh nodes. Rebuilt the original and checked the animation copy retained its rig assignments. The other three export formats were tested on the original rig only. Animation playback in external engines was not tested.

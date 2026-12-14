@@ -1,10 +1,10 @@
 # FIGDEN Character Creator
 
-A procedural, stylized human builder for Blender. Version 0.1.0 is an experimental release. All geometry is generated locally. No external models, MPFB installation or downloads are required.
+A procedural, stylized human builder for Blender. Version 0.2.0 is an experimental release. All geometry is generated locally. No external models, MPFB installation or downloads are required.
 
 ## Installation
 
-1. Download FIGDEN-0.1.0.zip or run `python package.py` from the extracted repository. The GitHub source archive itself is not the installer.
+1. Download FIGDEN-0.2.0.zip or run `python package.py` from the extracted repository. The GitHub source archive itself is not the installer.
 2. In Blender, open Edit → Preferences → Add-ons → menu → Install from Disk. Select the installer ZIP and enable FIGDEN Character Creator. It uses Blender's legacy add-on layout.
 3. In Object Mode, press N in the 3D Viewport and choose FIGDEN. New character creates a rig at the 3D cursor. Frame the selection with keypad period. Use Material Preview to see shading.
 
@@ -27,7 +27,9 @@ The default outfit is a shirt, trousers and shoes. Try a dress with Bob and earr
 
 ## Animation and delivery
 
-The built-in 16-bone rig uses rigid weights by profile ring. To try Rigify, enable Blender's Rigify add-on and create the fitted metarig. Adjust joints and use Rigify's Generate Rig. The generated control rig is independent. Bind a copy of your meshes manually before animating that rig. FIGDEN export targets the built-in rig.
+The built-in 16-bone rig blends weights across elbows, wrists, knees and ankles. For a control rig, enable Rigify and select the original in Object Mode. In Rigging choose **Create bound Rigify copy**. An independent mesh copy appears 1.5 scene units along world X for unparented characters. Select the new rig in Pose Mode and animate its controls. The copy starts from rest and does not inherit animation or future edits. Repeating this command creates another copy in the same position. The separate metarig button is for advanced manual fitting only.
+
+Return to Object Mode and select the control rig or one of its bound meshes to export the copy. The original is still editable using Update selected. Materials are shared until the original is rebuilt. Finish fitting before animating. Blended weights reduce joint discontinuities but do not prevent intersections. Custom bones or modified group names are unsupported.
 
 Use 8–12 segments for lighter meshes. FBX and glTF require Blender's respective exporters. OBJ saves static geometry. Separate glTF requires its companion binary. Procedural bump and subsurface effects may require baking for other engines. Keep the .blend as the editable master.
 
